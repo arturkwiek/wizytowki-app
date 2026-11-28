@@ -55,6 +55,9 @@ import com.wizytowki.ui.theme.TextButton
 import com.wizytowki.ui.theme.WizytowkiTheme
 import java.time.LocalDate
 import java.util.Locale
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 
 /**
  * Home screen (REQUIREMENTS 8a, screen 1; look: docs/UI_REDESIGN.md, section 2): the "Scan" tile
@@ -86,7 +89,8 @@ fun HomeScreen(
         }
         draft?.let { DraftCard(draft = it, onResume = onResume, onDiscard = viewModel::discardDraft) }
         ScanTile(onScan)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Both tiles as tall as the higher one, also when a label wraps.
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
             // The whole database of people and companies, with search (REQUIREMENTS 8a, screen 1; #112).
             ActionTile(Icons.Outlined.Groups, stringResource(R.string.home_browse), onBrowse, Modifier.weight(1f))
             // A contact without a card, e.g. from a conversation (#118).
@@ -175,7 +179,7 @@ private fun ScanTile(onScan: () -> Unit) {
 @Composable
 private fun ActionTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) {
     Card(
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier = modifier.fillMaxHeight().clickable(role = Role.Button, onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(Modifier.padding(16.dp).heightIn(min = 72.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
