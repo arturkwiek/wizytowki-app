@@ -140,6 +140,8 @@
         <item quantity="other">%d wpisu bez nazwiska do uzupełnienia</item>
     </plurals>
     <string name="export_action">Eksportuj kontakty</string>
+    <string name="settings_section_data">Dane</string>
+    <string name="settings_export_info">Wszystkie osoby do jednego pliku: vCard (kontakty telefonu, Google, Outlook), CSV (Excel) albo JSON (pełne dane i kopia).</string>
     <string name="export_choose">Format pliku</string>
     <string name="export_vcard">vCard (.vcf)</string>
     <string name="export_vcard_info">Do kontaktów telefonu, Google Contacts i Outlooka.</string>

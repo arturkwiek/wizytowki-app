@@ -49,7 +49,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Button
+import com.wizytowki.ui.theme.MainButtonShape
 
 /** Writes exported text to a file the user picked (#122). Separate from the view model for tests. */
 fun interface ExportTarget {
@@ -105,8 +107,8 @@ class ExportViewModel @Inject constructor(
 
 /** "Export contacts" button: format choice, the system save dialog, then the result (#122). */
 /**
- * Export icon of the top bar (docs/UI_REDESIGN.md, section 3): opens the choice of format and
- * then the system's file save dialog, as before.
+ * "Eksportuj kontakty" button (in Settings): opens the choice of format and then the system's
+ * file save dialog, as before.
  */
 @Composable
 fun ExportButton(viewModel: ExportViewModel) {
@@ -117,8 +119,15 @@ fun ExportButton(viewModel: ExportViewModel) {
         uri?.let { viewModel.export(format, it.toString()) }
     }
 
-    IconButton(onClick = { choosing = true }, enabled = state != ExportState.Working, modifier = Modifier.size(48.dp)) {
-        Icon(Icons.Outlined.FileDownload, contentDescription = stringResource(R.string.export_action), tint = WizytowkiTheme.colors.link)
+    // Icon and words: the arrow alone was not clear (owner's feedback, 2026-11-28).
+    Button(
+        onClick = { choosing = true },
+        enabled = state != ExportState.Working,
+        shape = MainButtonShape,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+    ) {
+        Icon(Icons.Outlined.FileDownload, contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.export_action), modifier = Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
     }
 
     if (choosing) {

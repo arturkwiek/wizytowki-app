@@ -47,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -136,7 +135,7 @@ class BrowseViewModel @Inject constructor(queries: ContactQueries, private val s
 }
 
 /**
- * Look of docs/UI_REDESIGN.md, section 3: top bar with Back and Export, search pill, People ·
+ * Look of docs/UI_REDESIGN.md, section 3 (export moved to Settings, owner's feedback): top bar with Back, search pill, People ·
  * Companies segments, a warning about entries without a name, letter headings and a Scan button.
  */
 @Composable
@@ -146,7 +145,6 @@ fun BrowseScreen(
     onOpenCompany: (Long) -> Unit,
     onBack: () -> Unit,
     onScan: () -> Unit,
-    exportViewModel: ExportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     // Only the entries without a name, after "Show" on the warning (a view filter; data unchanged).
@@ -155,8 +153,7 @@ fun BrowseScreen(
     val people = if (onlyNameless && nameless > 0) state.people.filter { it.name.isBlank() } else state.people
     Box(Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TopBar(stringResource(R.string.browse_title), onBack) { ExportButton(exportViewModel) }
-            ExportStatus(exportViewModel)
+            TopBar(stringResource(R.string.browse_title), onBack)
             SearchPill(state.query, viewModel::search)
             Segments(state.tab, state.people.size, state.companies.size, viewModel::selectTab)
             if (state.tab == BrowseTab.PEOPLE && nameless > 0) {
