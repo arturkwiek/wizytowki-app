@@ -20,6 +20,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import com.wizytowki.data.db.dao.EventDao
+import com.wizytowki.data.ActiveEventStore
+import com.wizytowki.data.EventQueries
+import com.wizytowki.data.PrefsActiveEventStore
+import com.wizytowki.data.RoomEventQueries
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -55,4 +59,10 @@ object DatabaseModule {
 
     @Provides
     fun provideExportTarget(target: ContentResolverExportTarget): ExportTarget = target
+
+    @Provides
+    fun provideEventQueries(queries: RoomEventQueries): EventQueries = queries
+
+    @Provides
+    fun provideActiveEventStore(store: PrefsActiveEventStore): ActiveEventStore = store
 }

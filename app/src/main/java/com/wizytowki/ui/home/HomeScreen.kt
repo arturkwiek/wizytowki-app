@@ -58,6 +58,10 @@ import java.util.Locale
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.outlined.Event
+import com.wizytowki.data.EventSummary
+import com.wizytowki.ui.event.eventDetails
+import androidx.compose.material.icons.outlined.EventAvailable
 
 /**
  * Home screen (REQUIREMENTS 8a, screen 1; look: docs/UI_REDESIGN.md, section 2): the "Scan" tile
@@ -73,11 +77,14 @@ fun HomeScreen(
     onBrowse: () -> Unit,
     onAddManually: () -> Unit,
     onSettings: () -> Unit,
+    onChooseEvent: () -> Unit,
 ) {
     val count by viewModel.contactCount.collectAsState()
     val companies by viewModel.companyCount.collectAsState()
     val draft by viewModel.draft.collectAsState()
     val recent by viewModel.recent.collectAsState()
+    val activeEvent by viewModel.activeEventSummary.collectAsState()
+    val endedEvent by viewModel.endedEvent.collectAsState()
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -88,6 +95,9 @@ fun HomeScreen(
             CounterTile(companies, R.plurals.home_companies_in_database, Modifier.weight(1f))
         }
         draft?.let { DraftCard(draft = it, onResume = onResume, onDiscard = viewModel::discardDraft) }
+        endedEvent?.let { EndedEventNote(it, viewModel::dismissEndedEvent) }
+        // Mode "Jestem na wydarzeniu" (WF-37): every scan goes to this event.
+        activeEvent?.let { EventBar(it, onStop = viewModel::stopEvent) }
         ScanTile(onScan)
         // Both tiles as tall as the higher one, also when a label wraps.
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
@@ -96,6 +106,7 @@ fun HomeScreen(
             // A contact without a card, e.g. from a conversation (#118).
             ActionTile(Icons.Outlined.PersonAddAlt, stringResource(R.string.home_add_manually), onAddManually, Modifier.weight(1f))
         }
+        if (activeEvent == null) EventModeTile(onChooseEvent)
         if (recent.isNotEmpty()) RecentSection(recent, onOpenContact, onBrowse)
         // Which build is installed (owner's request): version and commit.
         Text(
@@ -146,6 +157,82 @@ private fun CounterTile(value: Int, label: Int, modifier: Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** The active event: name, dates and scans, and "Zakończ" to end the mode (WF-37). */
+@Composable
+private fun EventBar(event: EventSummary, onStop: () -> Unit) {
+    val extra = WizytowkiTheme.colors
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Row(
+            Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Outlined.Event, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.event_active, event.name),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(eventDetails(event), style = MaterialTheme.typography.bodyMedium, color = extra.link)
+            }
+            TextButton(onClick = onStop, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.event_stop), fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** The mode ended by itself after the event's last day (WF-37). */
+@Composable
+private fun EndedEventNote(name: String, onDismiss: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Row(
+            Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Outlined.EventAvailable, contentDescription = null, tint = WizytowkiTheme.colors.link)
+            Text(
+                stringResource(R.string.event_mode_ended, name),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_ok)) }
+        }
+    }
+}
+
+/** Starts the mode "Jestem na wydarzeniu" (WF-37). */
+@Composable
+private fun EventModeTile(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Row(
+            Modifier.padding(16.dp).heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Outlined.Event, contentDescription = null, tint = WizytowkiTheme.colors.link)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.event_mode_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.event_mode_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

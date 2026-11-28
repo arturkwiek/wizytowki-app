@@ -14,13 +14,37 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlinx.coroutines.flow.map
+import com.wizytowki.data.ActiveEventStore
+import com.wizytowki.data.EventQueries
+import com.wizytowki.data.EventSummary
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import com.wizytowki.data.EventModeGuard
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     personDao: PersonDao,
     queries: ContactQueries,
     private val draftStore: DraftStore,
+    events: EventQueries,
+    private val activeEvent: ActiveEventStore,
+    private val eventMode: EventModeGuard,
 ) : ViewModel() {
+    /** Name of an event whose mode ended by itself (WF-37), for "Zakończono tryb: …". */
+    val endedEvent: StateFlow<String?> = eventMode.ended
+
+    fun dismissEndedEvent() = eventMode.dismiss()
+
+    /** Event of the mode "Jestem na wydarzeniu" with its number of scans (WF-37); null when off. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val activeEventSummary: StateFlow<EventSummary?> = activeEvent.activeEventId
+        .flatMapLatest { id -> if (id == null) flowOf(null) else events.event(id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Ends the mode; later scans have no event unless one is chosen in the preview. */
+    fun stopEvent() = activeEvent.stop()
+
     /** Recently added contacts, newest first by the date of adding (REQUIREMENTS 8a, screen 1). */
     val recent: StateFlow<List<ContactSummary>> = queries.newestContacts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -38,6 +62,8 @@ class HomeViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { draftStore.load() }
+        // At start: a finished or deleted event ends the mode (WF-37).
+        viewModelScope.launch { eventMode.check() }
     }
 
     fun discardDraft() {
