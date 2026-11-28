@@ -207,7 +207,7 @@ private fun RecentSection(recent: List<ContactSummary>, onOpenContact: (Long) ->
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         recent.forEachIndexed { index, contact ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 68.dp))
-            ContactRow(contact, contact.updatedAt?.toLocalDate()?.let { dateLabel(it, today, locale) }) { onOpenContact(contact.personId) }
+            ContactRow(contact, contact.createdAt?.toLocalDate()?.let { dateLabel(it, today, locale) }) { onOpenContact(contact.personId) }
         }
     }
 }

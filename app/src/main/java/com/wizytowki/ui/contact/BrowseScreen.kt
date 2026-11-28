@@ -69,6 +69,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.text.Collator
 import java.util.Locale
 import javax.inject.Inject
+import com.wizytowki.ui.theme.BrandBlue
 
 enum class BrowseTab { PEOPLE, COMPANIES }
 
@@ -204,10 +205,11 @@ fun BrowseScreen(
         }
         ExtendedFloatingActionButton(
             onClick = onScan,
-            icon = { Icon(Icons.Outlined.DocumentScanner, contentDescription = null) },
-            text = { Text(stringResource(R.string.browse_scan)) },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+            // The scanner icon of the home screen's Scan tile, clearly white on the brand blue.
+            icon = { Icon(Icons.Outlined.DocumentScanner, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp)) },
+            text = { Text(stringResource(R.string.browse_scan), color = Color.White, fontWeight = FontWeight.Bold) },
+            containerColor = BrandBlue,
+            contentColor = Color.White,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
         )
     }

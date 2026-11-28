@@ -21,8 +21,8 @@ class HomeViewModel @Inject constructor(
     queries: ContactQueries,
     private val draftStore: DraftStore,
 ) : ViewModel() {
-    /** Recently added or updated contacts (REQUIREMENTS 8a, screen 1). */
-    val recent: StateFlow<List<ContactSummary>> = queries.recentContacts()
+    /** Recently added contacts, newest first by the date of adding (REQUIREMENTS 8a, screen 1). */
+    val recent: StateFlow<List<ContactSummary>> = queries.newestContacts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Number of saved contacts; collecting it opens (and on first run creates) the encrypted database. */
