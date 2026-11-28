@@ -63,6 +63,7 @@ fun PreviewScreen(viewModel: PreviewViewModel, onScanNext: () -> Unit, onCancel:
     val state by viewModel.state.collectAsState()
     val ready = state as? PreviewUiState.Ready
     val dictation = rememberDictation(viewModel::addDictation)
+    val events by viewModel.events.collectAsState()
     Column(Modifier.fillMaxSize()) {
         TopBar(onCancel, ready?.let { languagesOf(it.ocr) }.orEmpty())
         Column(
@@ -105,7 +106,15 @@ fun PreviewScreen(viewModel: PreviewViewModel, onScanNext: () -> Unit, onCancel:
                             dictation = dictation,
                             showMicrophone = false,
                         )
-                        MeetingSection(s.event, s.location, s.editable, viewModel::editEvent, viewModel::setLocation)
+                        MeetingSection(
+                            event = events.firstOrNull { it.id == s.eventId },
+                            events = events,
+                            location = s.location,
+                            enabled = s.editable,
+                            onChooseEvent = viewModel::chooseEvent,
+                            onCreateEvent = viewModel::createEvent,
+                            onLocation = viewModel::setLocation,
+                        )
                     }
                     SideText(R.string.preview_side_front, s.ocr.front)
                     s.ocr.back?.let { SideText(R.string.preview_side_back, it) }

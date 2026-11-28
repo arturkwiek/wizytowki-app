@@ -33,6 +33,8 @@ data class ScanRecord(
     val rawText: String,
     val event: String = "",
     val location: String = "",
+    /** The chosen event (WF-37); when set, [event] is not used. */
+    val eventId: Long? = null,
 )
 
 /**
@@ -443,6 +445,8 @@ class RoomContactRepository @Inject constructor(
      * or a new one dated with the scan. A card without an event name stays without an event.
      */
     private suspend fun linkEvent(card: BusinessCardEntity, now: LocalDateTime): EventLink {
+        // An event chosen on the screen (WF-37) already exists.
+        if (card.eventId != null) return EventLink(card, null)
         val name = EventNames.clean(card.event)
         if (name.isEmpty()) return EventLink(card.copy(event = ""), null)
         val key = EventNames.key(name)
@@ -474,7 +478,7 @@ class RoomContactRepository @Inject constructor(
         val back = scan.backUri?.let { photos.keep(it, "card_${stamp}_back") }.orEmpty()
         return BusinessCardEntity(
             personId = 0, frontPhotoPath = front, backPhotoPath = back, rawOcrText = scan.rawText,
-            event = scan.event.trim(), location = scan.location,
+            event = scan.event.trim(), location = scan.location, eventId = scan.eventId,
         )
     }
 

@@ -379,4 +379,26 @@ class ContactRepositoryTest {
         assertNull(noEvent.createdEventId)
         assertNull(db.businessCardDao().getCardsByPerson(noEvent.personId).first().single().eventId)
     }
+
+    /** WF-37: a chosen event is used as it is; the same name creates no second event; undo keeps it. */
+    @Test
+    fun chosenEventAndEventQueries() = runBlocking {
+        val events = RoomEventQueries(db)
+        val day = java.time.LocalDate.of(2026, 11, 28)
+        val id = events.create("Targi Infosystem", day, day.plusDays(1), "Poznań")
+        assertEquals(id, events.create("  targi  infosystem ", null, null))
+
+        val change = repository.saveNew(ContactDraft(firstName = "Jan"), ScanRecord(photo("c1.jpg"), null, "", eventId = id))
+        repository.saveNew(ContactDraft(firstName = "Ewa"), ScanRecord(photo("c2.jpg"), null, "", eventId = id))
+        assertNull(change.createdEventId)
+
+        val summary = events.events().first().single()
+        assertEquals("Targi Infosystem", summary.name)
+        assertEquals("Poznań", summary.place)
+        assertEquals(day.plusDays(1), summary.dateTo)
+        assertEquals(2, summary.cards)
+
+        repository.undo(change)
+        assertEquals(1, events.event(id).first()!!.cards)
+    }
 }

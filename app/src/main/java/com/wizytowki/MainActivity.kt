@@ -47,6 +47,7 @@ import com.wizytowki.ui.scan.ScanViewModel
 import com.wizytowki.ui.theme.WizytowkiAppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import com.wizytowki.ui.settings.SettingsScreen
+import com.wizytowki.ui.event.ChooseEventScreen
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -79,6 +80,7 @@ object Routes {
     const val COMPANY_EDIT = "company_edit/{id}"
     const val CONTACT_NEW = "contact_new"
     const val SETTINGS = "settings"
+    const val EVENT_CHOOSE = "event_choose"
 
     fun scan(resume: Boolean = false) = if (resume) "scan?${ScanViewModel.ARG_RESUME}=true" else "scan"
     fun contactDetail(id: Long) = "contact_detail/$id"
@@ -104,6 +106,14 @@ fun WizytowkiNavigation() {
                 onBrowse = { navController.navigate(Routes.BROWSE) },
                 onAddManually = { navController.navigate(Routes.CONTACT_NEW) },
                 onSettings = { navController.navigate(Routes.SETTINGS) },
+                onChooseEvent = { navController.navigate(Routes.EVENT_CHOOSE) },
+            )
+        }
+        composable(Routes.EVENT_CHOOSE) {
+            ChooseEventScreen(
+                viewModel = hiltViewModel(),
+                onDone = { navController.popBackStack() },
+                onBack = { navController.popBackStack() },
             )
         }
         composable(Routes.BROWSE) {

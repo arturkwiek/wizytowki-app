@@ -12,13 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.wizytowki.ui.theme.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import com.wizytowki.ui.theme.TextButton
 import androidx.compose.runtime.Composable
@@ -32,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.wizytowki.R
@@ -43,6 +41,13 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material3.IconButton
+import com.wizytowki.data.EventSummary
+import com.wizytowki.ui.event.EventPickerDialog
+import com.wizytowki.ui.theme.WizytowkiTheme
 
 /**
  * Circumstances of meeting the contact (WF-24): the scan date, saved automatically, and optionally
@@ -52,10 +57,12 @@ import java.util.Locale
  */
 @Composable
 fun MeetingSection(
-    event: String,
+    event: EventSummary?,
+    events: List<EventSummary>,
     location: String,
     enabled: Boolean,
-    onEvent: (String) -> Unit,
+    onChooseEvent: (Long?) -> Unit,
+    onCreateEvent: (String) -> Unit,
     onLocation: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -77,15 +84,7 @@ fun MeetingSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.meeting_scanned_at, scannedAt), style = MaterialTheme.typography.bodyMedium)
-        OutlinedTextField(
-            value = event,
-            onValueChange = onEvent,
-            label = { Text(stringResource(R.string.meeting_event)) },
-            enabled = enabled,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        EventRow(event, events, enabled, onChooseEvent, onCreateEvent)
         if (location.isEmpty()) {
             Text(stringResource(R.string.meeting_location_purpose), style = MaterialTheme.typography.bodySmall)
             OutlinedButton(
@@ -106,6 +105,54 @@ fun MeetingSection(
                 Icon(Icons.Outlined.Place, contentDescription = stringResource(R.string.meeting_location))
                 Text(location, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 TextButton(enabled = enabled, onClick = { onLocation("") }) { Text(stringResource(R.string.meeting_remove_location)) }
+            }
+        }
+    }
+}
+
+/**
+ * The event of this scan (WF-37): set from "Jestem na wydarzeniu", can be changed or removed.
+ */
+@Composable
+private fun EventRow(
+    event: EventSummary?,
+    events: List<EventSummary>,
+    enabled: Boolean,
+    onChoose: (Long?) -> Unit,
+    onCreate: (String) -> Unit,
+) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    if (picking) {
+        EventPickerDialog(
+            events = events,
+            allowNone = event != null,
+            onPick = { picking = false; onChoose(it) },
+            onCreate = { picking = false; onCreate(it) },
+            onDismiss = { picking = false },
+        )
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
+            .padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Icons.Outlined.Event, contentDescription = null, tint = WizytowkiTheme.colors.link)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.meeting_event), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                event?.name ?: stringResource(R.string.event_none),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (event == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        TextButton(enabled = enabled, onClick = { picking = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(if (event == null) R.string.event_pick else R.string.event_change))
+        }
+        if (event != null) {
+            IconButton(enabled = enabled, onClick = { onChoose(null) }) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.event_unassign))
             }
         }
     }
