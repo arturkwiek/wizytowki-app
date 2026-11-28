@@ -353,4 +353,30 @@ class ContactRepositoryTest {
         repository.undo(change)
         assertTrue(db.companyDao().getAllCompanies().first().isEmpty())
     }
+
+    /** WF-36: the event name of a scan links the card to an event; the same name, written differently, reuses it. */
+    @Test
+    fun cardsAreLinkedToEventsAndUndoRemovesANewEvent() = runBlocking {
+        val first = repository.saveNew(ContactDraft(firstName = "Jan"), ScanRecord(photo("e1.jpg"), null, "", event = "Targi Infosystem"))
+        val second = repository.saveNew(ContactDraft(firstName = "Anna"), ScanRecord(photo("e2.jpg"), null, "", event = " targi  infosystem"))
+        val events = db.eventDao().getAllEvents().first()
+
+        assertEquals(listOf("Targi Infosystem"), events.map { it.name })
+        val eventId = events.single().id
+        assertEquals(eventId, first.createdEventId)
+        assertNull(second.createdEventId)
+        assertEquals(listOf(eventId, eventId), db.businessCardDao().getAllCards().first().map { it.eventId })
+
+        // The event stays while another card has it.
+        repository.undo(first)
+        assertEquals(1, db.eventDao().getAllEvents().first().size)
+
+        val lone = repository.saveNew(ContactDraft(firstName = "Ewa"), ScanRecord(photo("e3.jpg"), null, "", event = "Meetup"))
+        repository.undo(lone)
+        assertEquals(listOf("Targi Infosystem"), db.eventDao().getAllEvents().first().map { it.name })
+
+        val noEvent = repository.saveNew(ContactDraft(firstName = "Ola"), ScanRecord(photo("e4.jpg"), null, ""))
+        assertNull(noEvent.createdEventId)
+        assertNull(db.businessCardDao().getCardsByPerson(noEvent.personId).first().single().eventId)
+    }
 }

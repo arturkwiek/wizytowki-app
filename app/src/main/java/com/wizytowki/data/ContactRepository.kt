@@ -20,6 +20,8 @@ import java.io.File
 import java.time.LocalDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.wizytowki.data.db.entities.EventEntity
+import com.wizytowki.domain.EventNames
 
 /**
  * One scan to keep with the contact (WF-24, WF-25, WF-34): photo URIs from the draft, the raw OCR
@@ -42,6 +44,9 @@ sealed interface SavedChange {
     val cardId: Long
     val cardPhotos: List<String>
 
+    /** Event created for this card's event name (WF-36); deleted on undo if no other card has it. */
+    val createdEventId: Long?
+
     /**
      * A new person, with the company created for them ([companyId]) or the existing company they
      * were linked to, as it was before its empty fields were filled in ([linkedCompanyBefore]).
@@ -52,6 +57,7 @@ sealed interface SavedChange {
         override val cardPhotos: List<String>,
         val companyId: Long?,
         val linkedCompanyBefore: CompanyEntity? = null,
+        override val createdEventId: Long? = null,
     ) : SavedChange
 
     /** An existing person updated: their records as they were before. */
@@ -66,6 +72,7 @@ sealed interface SavedChange {
         val createdCompanyId: Long?,
         /** Existing company the person moved to, as it was before its empty fields were filled in. */
         val linkedCompanyBefore: CompanyEntity? = null,
+        override val createdEventId: Long? = null,
     ) : SavedChange
 
     /**
@@ -78,6 +85,7 @@ sealed interface SavedChange {
         override val cardPhotos: List<String>,
         val createdCompany: Boolean,
         val companyBefore: CompanyEntity?,
+        override val createdEventId: Long? = null,
     ) : SavedChange {
         override val personId: Long get() = 0
     }
@@ -185,8 +193,11 @@ class RoomContactRepository @Inject constructor(
             if (companyId != null) {
                 db.employmentHistoryDao().insert(contact.toEmployment(personId, companyId, now))
             }
-            val cardId = db.businessCardDao().insert(card.copy(personId = personId, scannedAt = now))
-            SavedChange.Created(personId, cardId, card.photos(), companyId.takeIf { company?.created == true }, company?.before)
+            val event = linkEvent(card, now)
+            val cardId = db.businessCardDao().insert(event.card.copy(personId = personId, scannedAt = now))
+            SavedChange.Created(
+                personId, cardId, card.photos(), companyId.takeIf { company?.created == true }, company?.before, event.createdId,
+            )
         }
     }
 
@@ -195,10 +206,11 @@ class RoomContactRepository @Inject constructor(
         val now = LocalDateTime.now()
         return db.withTransaction {
             val applied = applyContact(saved, contact, now)
-            val cardId = db.businessCardDao().insert(card.copy(personId = saved.personId, scannedAt = now))
+            val event = linkEvent(card, now)
+            val cardId = db.businessCardDao().insert(event.card.copy(personId = saved.personId, scannedAt = now))
             SavedChange.Updated(
                 saved.personId, cardId, card.photos(), applied.person, applied.company, applied.jobs,
-                applied.createdCompanyId, applied.linkedCompanyBefore,
+                applied.createdCompanyId, applied.linkedCompanyBefore, event.createdId,
             )
         }
     }
@@ -298,8 +310,9 @@ class RoomContactRepository @Inject constructor(
                     updatedAt = now,
                 ),
             )
-            val cardId = db.businessCardDao().insert(card.copy(personId = 0, companyId = link.id, scannedAt = now))
-            SavedChange.CompanyCard(link.id, cardId, card.photos(), link.created, link.before)
+            val event = linkEvent(card, now)
+            val cardId = db.businessCardDao().insert(event.card.copy(personId = 0, companyId = link.id, scannedAt = now))
+            SavedChange.CompanyCard(link.id, cardId, card.photos(), link.created, link.before, event.createdId)
         }
     }
 
@@ -416,11 +429,29 @@ class RoomContactRepository @Inject constructor(
                     db.personDao().update(change.personBefore)
                 }
             }
+            change.createdEventId?.let { if (db.eventDao().countCards(it) == 0) db.eventDao().delete(it) }
         }
         withContext(Dispatchers.IO) { change.cardPhotos.forEach { File(it).delete() } }
     }
 
     private class CompanyLink(val id: Long, val created: Boolean, val before: CompanyEntity?)
+
+    private class EventLink(val card: BusinessCardEntity, val createdId: Long?)
+
+    /**
+     * The event of a card (WF-36): the existing event with the same name (case and spaces aside)
+     * or a new one dated with the scan. A card without an event name stays without an event.
+     */
+    private suspend fun linkEvent(card: BusinessCardEntity, now: LocalDateTime): EventLink {
+        val name = EventNames.clean(card.event)
+        if (name.isEmpty()) return EventLink(card.copy(event = ""), null)
+        val key = EventNames.key(name)
+        db.eventDao().getAllEvents().first().firstOrNull { EventNames.key(it.name) == key }
+            ?.let { return EventLink(card.copy(event = name, eventId = it.id), null) }
+        val day = now.toLocalDate()
+        val id = db.eventDao().insert(EventEntity(name = name, dateFrom = day, dateTo = day, createdAt = now))
+        return EventLink(card.copy(event = name, eventId = id), id)
+    }
 
     /**
      * The company of a saved contact (WF-31, WF-33): an existing one when [CompanyMatcher] finds it –

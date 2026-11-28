@@ -19,6 +19,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import com.wizytowki.data.db.dao.EventDao
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -36,6 +37,9 @@ object DatabaseModule {
 
     @Provides
     fun provideCompanyDao(db: WizytowkiDatabase): CompanyDao = db.companyDao()
+
+    @Provides
+    fun provideEventDao(db: WizytowkiDatabase): EventDao = db.eventDao()
 
     @Provides
     fun provideEmploymentHistoryDao(db: WizytowkiDatabase): EmploymentHistoryDao = db.employmentHistoryDao()
