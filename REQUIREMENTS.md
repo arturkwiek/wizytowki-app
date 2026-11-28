@@ -57,10 +57,20 @@ Aplikacja mobilna na Androida do szybkiego skanowania papierowych wizytówek tel
 - WF-34: Historia kontaktu: poprzednie stanowiska i firmy z datami oraz wszystkie zeskanowane wizytówki danej osoby.
 - WF-35: Możliwość ręcznego scalenia i rozdzielenia rekordów.
 
+## 6a. Wymagania funkcjonalne – wydarzenia i tagi
+
+Dodane na prośbę właściciela (2026-11-28), poza pierwotnym zakresem wersji 1.
+
+- WF-36: Wydarzenie jest osobnym bytem: nazwa, data od, data do, miejsce. Wizytówka wskazuje wydarzenie, na którym ją zeskanowano. Nazwy różniące się tylko wielkością liter lub odstępami oznaczają to samo wydarzenie. Wcześniej wpisane teksty wydarzeń zamieniają się w wydarzenia bez utraty danych; pole tekstowe zostaje do czasu potwierdzenia przez właściciela.
+- WF-37: Tryb „Jestem na wydarzeniu”: użytkownik wybiera istniejące wydarzenie albo tworzy nowe. Ekran główny pokazuje pasek z nazwą wydarzenia i liczbą skanów. Każdy skan w tym trybie jest automatycznie przypisany do wydarzenia; w podglądzie przypisanie można zmienić albo usunąć. Tryb kończy użytkownik.
+- WF-38: Lista wydarzeń z liczbą osób w „Kontakty i firmy”. Ekran wydarzenia pokazuje osoby poznane na nim i pozwala wyeksportować tylko tę grupę (vCard, CSV, JSON).
+- WF-39: Tagi na osobach (relacja wiele do wielu). Przy dodawaniu tagu aplikacja podpowiada istniejące tagi; tagi różniące się tylko wielkością liter są jednym tagiem.
+- WF-40: Filtr listy osób tagami (osoby mające wszystkie wybrane tagi).
+
 ## 7. Funkcje wtórne (kolejne wersje – poza zakresem wersji 1)
 
 - Wyszukiwanie pełnotekstowe (także bez polskich znaków, np. „Lodz” znajduje „Łódź”).
-- Tagi, filtry, sortowanie.
+- Sortowanie listy inne niż alfabetyczne (tagi i filtr tagami: WF-39, WF-40).
 - Eksport do kontaktów Androida, vCard i CSV.
 - Integracja z CRM.
 - Własna cyfrowa wizytówka (QR, NFC).
@@ -125,7 +135,9 @@ Najważniejsze jest szybkie zeskanowanie wizytówki: od otwarcia aplikacji do za
 - **Osoba**: id, imię, nazwisko, telefony, e-maile, WWW, profile, komentarz, data utworzenia, id aktualnej firmy.
 - **Firma**: id, nazwa, NIP, WWW, domena e-mail, adres PL, adres EN, opis PL, opis EN.
 - **Zatrudnienie** (historia): id osoby, id firmy, stanowisko PL, stanowisko EN, dział PL, dział EN, data od, data do.
-- **Wizytówka**: id, id osoby, zdjęcie przodu, zdjęcie tyłu, surowy tekst OCR, data skanu, lokalizacja, wydarzenie.
+- **Wizytówka**: id, id osoby, zdjęcie przodu, zdjęcie tyłu, surowy tekst OCR, data skanu, lokalizacja, id wydarzenia (WF-36; dawne pole tekstowe „wydarzenie” zostaje do potwierdzenia).
+- **Wydarzenie**: id, nazwa, data od, data do, miejsce.
+- **Tag**: id, nazwa; **Osoba–Tag**: id osoby, id tagu (wiele do wielu).
 
 ## 11. Główny scenariusz użycia
 

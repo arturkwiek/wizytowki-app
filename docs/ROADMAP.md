@@ -49,6 +49,14 @@ Kryterium: od zdjęcia do zapisu < 30 s.
 - Ręczne scalanie i rozdzielanie rekordów
 Kryterium: wizytówka po zmianie pracy aktualizuje rekord z zachowaniem historii.
 
+## Etap 4a. Wydarzenia i tagi (poza kolejnością, decyzja właściciela 2026-11-28)
+Każdy punkt osobnym PR-em, kolejny po akceptacji właściciela.
+- Wydarzenie jako encja (nazwa, data od/do, miejsce), `eventId` w wizytówce; migracja bazy 2→3 zamienia teksty wydarzeń na wydarzenia (WF-36); `exportSchema = true` i testy migracji na zapisanych schematach
+- Tryb „Jestem na wydarzeniu”: pasek na ekranie głównym, automatyczne przypisanie skanów, zmiana przypisania w podglądzie (WF-37)
+- Zakładka „Wydarzenia” w „Kontakty i firmy”: lista z liczbą osób, ekran wydarzenia z eksportem tej grupy (WF-38)
+- Tagi na osobach z podpowiedziami i filtrem listy (WF-39, WF-40)
+Kryterium: skany z targów trafiają do jednego wydarzenia bez wpisywania nazwy, grupę da się wyeksportować; istniejące dane przechodzą migrację bez strat.
+
 ## Etap 5. Dopracowanie i wydanie 1.0
 - Dostępność: TalkBack, duża czcionka, kontrast, obszary dotyku
 - Obsługa jedną ręką, przegląd UX
