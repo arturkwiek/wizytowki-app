@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tymczasowa ikona: stylizowana wizytówka (108dp, zawartość w bezpiecznej strefie 66dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M30,38h48a4,4 0,0 1,4 4v24a4,4 0,0 1,-4 4h-48a4,4 0,0 1,-4 -4v-24a4,4 0,0 1,4 -4z" />
-    <path
-        android:fillColor="#1D76DB"
-        android:pathData="M40,48m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
-    <path
-        android:fillColor="#1D76DB"
-        android:pathData="M52,45h22v4h-22zM52,53h16v3h-16zM34,60h40v3h-40z" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#B9CCFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M24,36v-8a4,4 0,0 1,4 -4h8M72,24h8a4,4 0,0 1,4 4v8M84,72v8a4,4 0,0 1,-4 4h-8M36,84h-8a4,4 0,0 1,-4 -4v-8" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M36,38h36a5,5 0,0 1,5 5v22a5,5 0,0 1,-5 5h-36a5,5 0,0 1,-5 -5v-22a5,5 0,0 1,5 -5z" />
+    <path android:fillColor="#2F5BEA"
+        android:pathData="M42,51m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#2F5BEA"
+        android:pathData="M52.75,47h15.5a1.75,1.75 0,0 1,0 3.5h-15.5a1.75,1.75 0,0 1,0 -3.5z" />
+    <path android:fillColor="#8FA9F5"
+        android:pathData="M52.5,54h10a1.5,1.5 0,0 1,0 3h-10a1.5,1.5 0,0 1,0 -3z" />
+    <path android:fillColor="#C9D6FB"
+        android:pathData="M38.5,62h30a1.5,1.5 0,0 1,0 3h-30a1.5,1.5 0,0 1,0 -3z" />
 </vector>

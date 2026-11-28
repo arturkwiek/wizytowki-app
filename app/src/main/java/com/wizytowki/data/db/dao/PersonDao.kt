@@ -28,6 +28,10 @@ interface PersonDao {
     @Query("SELECT * FROM persons ORDER BY updatedAt DESC LIMIT :limit")
     fun recentPersons(limit: Int): Flow<List<PersonEntity>>
 
+    /** Most recently added people first ("Ostatnio dodane" on the home screen); edits do not move them. */
+    @Query("SELECT * FROM persons ORDER BY createdAt DESC, id DESC LIMIT :limit")
+    fun newestPersons(limit: Int): Flow<List<PersonEntity>>
+
     @Query("SELECT * FROM persons WHERE currentCompanyId = :companyId ORDER BY lastName, firstName")
     fun personsOfCompany(companyId: Long): Flow<List<PersonEntity>>
 

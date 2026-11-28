@@ -21,6 +21,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 
 /** The editable contact form of the preview screen (WF-20, WF-22). */
 @RunWith(AndroidJUnit4::class)
@@ -54,5 +57,37 @@ class ContactFormTest {
             ContactForm(ContactDraft(firstName = "Anna"), CardMerger.merge(emptyList()), emptySet(), enabled = false) { _, _ -> }
         }
         compose.onNodeWithText("Anna").assertIsNotEnabled()
+    }
+
+    /**
+     * Position has one field with a PL · EN switch (docs/UI_REDESIGN.md, section 4) instead of
+     * the former separate fields "Stanowisko · PL" and "Stanowisko · EN".
+     */
+    @Test
+    fun positionSwitchesBetweenPolishAndEnglish() {
+        var draft by mutableStateOf(ContactDraft(firstName = "Anna", positionPl = "Prezes zarządu", positionEn = "CEO"))
+        compose.setContent {
+            ContactForm(draft, CardMerger.merge(emptyList()), emptySet(), enabled = true) { field, values ->
+                draft = with(ContactComparison) { draft.with(field, values) }
+            }
+        }
+
+        compose.onAllNodesWithText(text(R.string.field_position) + " · PL").assertCountEquals(0)
+        compose.onNodeWithText("Prezes zarządu").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription(text(R.string.preview_language_en)).onFirst().performClick()
+        compose.onNodeWithText("CEO").performTextReplacement("Chief Executive Officer")
+
+        assertEquals("Chief Executive Officer", draft.positionEn)
+        assertEquals("Prezes zarządu", draft.positionPl)
+        compose.onAllNodesWithContentDescription(text(R.string.preview_language_pl)).onFirst().performClick()
+        compose.onNodeWithText("Prezes zarządu").assertIsDisplayed()
+    }
+
+    @Test
+    fun englishOnlyPositionIsShownFirst() {
+        compose.setContent {
+            ContactForm(ContactDraft(positionEn = "Sales Manager"), CardMerger.merge(emptyList()), emptySet(), enabled = true) { _, _ -> }
+        }
+        compose.onNodeWithText("Sales Manager").assertIsDisplayed()
     }
 }

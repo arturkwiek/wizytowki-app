@@ -3,7 +3,6 @@
     <string name="app_name">Business Cards</string>
 
     <!-- Navigation and screens -->
-    <string name="nav_scan">Scan</string>
     <string name="nav_contacts">Contacts</string>
     <string name="nav_companies">Companies</string>
     <string name="nav_settings">Settings</string>
@@ -25,9 +24,8 @@
     <string name="scan_error">Scanning error</string>
 
     <!-- Preview screen -->
-    <string name="preview_title">Review data</string>
     <string name="preview_edit_field">Edit field</string>
-    <string name="preview_low_confidence">Low confidence</string>
+    <string name="preview_low_confidence">Check</string>
     <string name="preview_add_comment">Add comment</string>
     <string name="preview_language_pl">Polski</string>
     <string name="preview_language_en">English</string>
@@ -37,7 +35,6 @@
     <string name="preview_ocr_time">Analysis: %1$d ms</string>
     <string name="preview_side_front">Front</string>
     <string name="preview_side_back">Back</string>
-    <string name="preview_found_data">Recognized data</string>
     <string name="preview_no_text">No text found.</string>
     <string name="preview_scan_next">Scan next card</string>
     <string name="preview_save_failed">Could not save the contact. Try again.</string>
@@ -46,6 +43,11 @@
     <string name="preview_company_only">There is no person on this card – only the company will be saved. Type a name to save a contact.</string>
     <string name="preview_save_company">Save company</string>
     <string name="preview_company_saved">Company saved</string>
+    <string name="preview_new_contact">New contact</string>
+    <string name="preview_section_person">Person</string>
+    <string name="preview_section_company">Company and contact</string>
+    <string name="preview_save_contact">Save contact</string>
+    <string name="preview_languages">Detected languages: %1$s</string>
     <string name="preview_dictate">Dictate comment</string>
     <string name="preview_dictation_language">Dictation language:</string>
     <string name="preview_dictation_unavailable">Dictation is not available on this phone. Type the comment instead.</string>
@@ -97,7 +99,6 @@
     <string name="duplicate_save_choice">Save selection</string>
     <string name="duplicate_updated">Contact updated</string>
     <string name="action_back">Back</string>
-    <string name="home_contacts_count">Contacts in database: %d</string>
     <string name="home_recent">Recently added</string>
     <string name="home_browse">Contacts and companies</string>
     <string name="home_add_manually">Add contact manually</string>
@@ -105,13 +106,33 @@
     <string name="add_contact_duplicate">This person seems to be saved already: %1$s</string>
     <string name="add_contact_open_existing">Open the saved contact</string>
     <string name="add_contact_save_anyway">Save as new anyway</string>
-    <string name="home_build_info">Version %1$s · %2$s · built %3$s</string>
+    <string name="home_build_info">Version %1$s · %2$s</string>
+    <plurals name="home_people_in_database">
+        <item quantity="one">person in database</item>
+        <item quantity="other">people in database</item>
+    </plurals>
+    <plurals name="home_companies_in_database">
+        <item quantity="one">company in database</item>
+        <item quantity="other">companies in database</item>
+    </plurals>
+    <string name="home_scan_card">Scan a card</string>
+    <string name="home_scan_hint">Front, then back · about 30 seconds</string>
+    <string name="home_all">All</string>
+    <string name="date_today">today</string>
+    <string name="date_yesterday">yesterday</string>
     <string name="browse_title">Contacts and companies</string>
-    <string name="browse_search">Search: name, company, phone, email</string>
-    <string name="browse_people">People (%1$d)</string>
-    <string name="browse_companies">Companies (%1$d)</string>
+    <string name="browse_search">Search people, companies, phones…</string>
+    <string name="browse_people">People · %1$d</string>
+    <string name="browse_companies">Companies · %1$d</string>
     <string name="browse_empty">Nothing found.</string>
     <string name="browse_company_people">People: %1$d</string>
+    <string name="browse_scan">Scan</string>
+    <string name="browse_show">Show</string>
+    <string name="browse_show_all">Show all</string>
+    <plurals name="browse_nameless">
+        <item quantity="one">%d entry without a name to complete</item>
+        <item quantity="other">%d entries without a name to complete</item>
+    </plurals>
     <string name="export_action">Export contacts</string>
     <string name="export_choose">File format</string>
     <string name="export_vcard">vCard (.vcf)</string>

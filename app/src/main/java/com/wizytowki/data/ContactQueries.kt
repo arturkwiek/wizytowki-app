@@ -20,6 +20,8 @@ data class ContactSummary(
     val position: String,
     /** Phones and e-mails, so a list can be searched by them too (#112). */
     val contactData: List<String> = emptyList(),
+    /** When the person was added (date on the home list "Ostatnio dodane"). */
+    val createdAt: LocalDateTime? = null,
 ) {
     val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 }
@@ -64,6 +66,9 @@ data class CompanyDetails(
 interface ContactQueries {
     fun recentContacts(limit: Int = 20): Flow<List<ContactSummary>>
 
+    /** Newest by the date of adding, for "Ostatnio dodane" on the home screen. */
+    fun newestContacts(limit: Int = 20): Flow<List<ContactSummary>> = recentContacts(limit)
+
     /** Everyone, alphabetically by last name (REQUIREMENTS 8a, screen 1: the database of people). */
     fun allContacts(): Flow<List<ContactSummary>>
 
@@ -78,6 +83,8 @@ interface ContactQueries {
 class RoomContactQueries @Inject constructor(private val db: WizytowkiDatabase) : ContactQueries {
 
     override fun recentContacts(limit: Int): Flow<List<ContactSummary>> = summaries(db.personDao().recentPersons(limit))
+
+    override fun newestContacts(limit: Int): Flow<List<ContactSummary>> = summaries(db.personDao().newestPersons(limit))
 
     override fun allContacts(): Flow<List<ContactSummary>> = summaries(db.personDao().getAllPersons())
 
@@ -106,6 +113,7 @@ class RoomContactQueries @Inject constructor(private val db: WizytowkiDatabase) 
                 company = person.currentCompanyId?.let { companyNames[it] }.orEmpty(),
                 position = job?.positionPl?.ifBlank { job.positionEn }.orEmpty(),
                 contactData = person.phones.splitLines() + person.emails.splitLines(),
+                createdAt = person.createdAt,
             )
         }
     }

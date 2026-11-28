@@ -12,7 +12,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.wizytowki.ui.theme.WizytowkiTheme
+import com.wizytowki.ui.theme.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -137,6 +138,6 @@ private fun CompanyRow(label: Int, value: String, onClick: (() -> Unit)? = null)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
     ) {
         Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyLarge, color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        Text(value, style = MaterialTheme.typography.bodyLarge, color = if (onClick != null) WizytowkiTheme.colors.link else MaterialTheme.colorScheme.onSurface)
     }
 }

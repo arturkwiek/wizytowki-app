@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.wizytowki.ui.theme.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -111,6 +111,7 @@ fun WizytowkiNavigation() {
                 onOpenContact = { navController.navigate(Routes.contactDetail(it)) },
                 onOpenCompany = { navController.navigate(Routes.companyDetail(it)) },
                 onBack = { navController.popBackStack() },
+                onScan = { navController.navigate(Routes.scan()) },
             )
         }
         composable(
@@ -131,6 +132,8 @@ fun WizytowkiNavigation() {
                 onScanNext = {
                     navController.navigate(Routes.scan()) { popUpTo(Routes.HOME) }
                 },
+                // "X" in the top bar: the same as the system Back.
+                onCancel = { navController.popBackStack() },
             )
         }
         // Duplicates are compared on the preview screen (#98); manual merging of saved records is #32.

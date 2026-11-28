@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Motyw okna; kolory i Material 3 dostarcza Compose (WizytowkiAppTheme). -->
-    <style name="Theme.WizytowkiApp" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Motyw okna; kolory i Material 3 dostarcza Compose (WizytowkiAppTheme). Tło okna = tło motywu,
+         żeby przy starcie nie mignął biały ekran (docs/UI_REDESIGN.md, sekcja 1). -->
+    <style name="Theme.WizytowkiApp" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>

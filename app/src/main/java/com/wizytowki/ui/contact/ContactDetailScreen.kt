@@ -19,9 +19,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.wizytowki.ui.theme.WizytowkiTheme
+import com.wizytowki.ui.theme.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.wizytowki.ui.theme.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -165,7 +166,7 @@ fun ContactCard(
         Text(
             contact.company,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = WizytowkiTheme.colors.link,
             modifier = if (companyId != null) Modifier.clickable(role = Role.Button) { onOpenCompany(companyId) } else Modifier,
         )
     }
@@ -287,7 +288,7 @@ private fun InfoRow(label: String, value: String, onClick: (() -> Unit)?) {
         Text(
             value,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            color = if (onClick != null) WizytowkiTheme.colors.link else MaterialTheme.colorScheme.onSurface,
         )
     }
 }

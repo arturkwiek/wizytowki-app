@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.wizytowki.ui.theme.WizytowkiTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.wizytowki.ui.theme.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,6 +45,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 
 /** Writes exported text to a file the user picked (#122). Separate from the view model for tests. */
 fun interface ExportTarget {
@@ -99,8 +104,12 @@ class ExportViewModel @Inject constructor(
 }
 
 /** "Export contacts" button: format choice, the system save dialog, then the result (#122). */
+/**
+ * Export icon of the top bar (docs/UI_REDESIGN.md, section 3): opens the choice of format and
+ * then the system's file save dialog, as before.
+ */
 @Composable
-fun ExportSection(viewModel: ExportViewModel) {
+fun ExportButton(viewModel: ExportViewModel) {
     val state by viewModel.state.collectAsState()
     var choosing by rememberSaveable { mutableStateOf(false) }
     var format by rememberSaveable { mutableStateOf(ExportFormat.VCARD) }
@@ -108,18 +117,8 @@ fun ExportSection(viewModel: ExportViewModel) {
         uri?.let { viewModel.export(format, it.toString()) }
     }
 
-    OutlinedButton(
-        onClick = { choosing = true },
-        enabled = state != ExportState.Working,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-    ) {
-        Text(stringResource(R.string.export_action))
-    }
-    when (val s = state) {
-        ExportState.Working -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        is ExportState.Done -> Text(stringResource(R.string.export_done, s.count), color = MaterialTheme.colorScheme.primary)
-        ExportState.Failed -> Text(stringResource(R.string.export_failed), color = MaterialTheme.colorScheme.error)
-        ExportState.Idle -> Unit
+    IconButton(onClick = { choosing = true }, enabled = state != ExportState.Working, modifier = Modifier.size(48.dp)) {
+        Icon(Icons.Outlined.FileDownload, contentDescription = stringResource(R.string.export_action), tint = WizytowkiTheme.colors.link)
     }
 
     if (choosing) {
@@ -148,6 +147,17 @@ fun ExportSection(viewModel: ExportViewModel) {
             confirmButton = {},
             dismissButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
+    }
+}
+
+/** How the export went, under the top bar. */
+@Composable
+fun ExportStatus(viewModel: ExportViewModel) {
+    when (val s = viewModel.state.collectAsState().value) {
+        ExportState.Working -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        is ExportState.Done -> Text(stringResource(R.string.export_done, s.count), color = WizytowkiTheme.colors.link)
+        ExportState.Failed -> Text(stringResource(R.string.export_failed), color = MaterialTheme.colorScheme.error)
+        ExportState.Idle -> Unit
     }
 }
 

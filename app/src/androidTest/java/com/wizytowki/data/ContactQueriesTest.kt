@@ -45,6 +45,21 @@ class ContactQueriesTest {
         assertEquals("Sales Director", recent.single { it.firstName == "Anna" }.position)
     }
 
+    /** "Ostatnio dodane" go by the date of adding: editing an older contact does not move it up. */
+    @Test
+    fun newestContactsByDateOfAdding() = runBlocking {
+        val older = repository.saveNew(ContactDraft(firstName = "Jan", lastName = "Kowalski"), scan("q5.jpg"))
+        repository.saveNew(ContactDraft(firstName = "Anna", lastName = "Nowak"), scan("q6.jpg"))
+        val jan = db.personDao().getPersonById(older.personId).first()!!
+        db.personDao().update(jan.copy(createdAt = jan.createdAt.minusDays(1), updatedAt = jan.updatedAt.plusDays(1)))
+
+        val newest = queries.newestContacts().first()
+
+        assertEquals(listOf("Anna Nowak", "Jan Kowalski"), newest.map { it.name })
+        assertEquals(jan.createdAt.minusDays(1), newest.last().createdAt)
+        assertEquals("Jan Kowalski", queries.recentContacts().first().first().name)
+    }
+
     @Test
     fun personCardData() = runBlocking {
         val change = repository.saveNew(
