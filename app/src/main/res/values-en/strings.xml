@@ -134,6 +134,8 @@
         <item quantity="other">%d entries without a name to complete</item>
     </plurals>
     <string name="export_action">Export contacts</string>
+    <string name="settings_section_data">Data</string>
+    <string name="settings_export_info">Everyone in one file: vCard (phone contacts, Google, Outlook), CSV (Excel) or JSON (full data and a copy).</string>
     <string name="export_choose">File format</string>
     <string name="export_vcard">vCard (.vcf)</string>
     <string name="export_vcard_info">For phone contacts, Google Contacts and Outlook.</string>

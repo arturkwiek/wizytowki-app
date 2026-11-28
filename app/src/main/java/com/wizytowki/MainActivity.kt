@@ -46,6 +46,7 @@ import com.wizytowki.ui.scan.ScanScreen
 import com.wizytowki.ui.scan.ScanViewModel
 import com.wizytowki.ui.theme.WizytowkiAppTheme
 import dagger.hilt.android.AndroidEntryPoint
+import com.wizytowki.ui.settings.SettingsScreen
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -194,7 +195,7 @@ fun WizytowkiNavigation() {
                 onBack = { navController.popBackStack() },
             )
         }
-        composable(Routes.SETTINGS) { PlaceholderScreen(navController, R.string.nav_settings) }
+        composable(Routes.SETTINGS) { SettingsScreen(onBack = { navController.popBackStack() }) }
     }
 }
 
