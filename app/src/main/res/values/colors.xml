@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1D76DB</color>
+    <color name="ic_launcher_background">#2F5BEA</color>
     <!-- Tło okna przy starcie; w trybie ciemnym values-night (docs/UI_REDESIGN.md, sekcja 1). -->
     <color name="window_background">#FAF8FF</color>
 </resources>

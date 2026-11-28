@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import com.wizytowki.BuildConfig
 import com.wizytowki.R
 import com.wizytowki.data.ContactSummary
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import com.wizytowki.ui.theme.AppIcon
 
 /**
  * Home screen (REQUIREMENTS 8a, screen 1): the "Scan" button dominates (UI-01), an interrupted
@@ -49,7 +52,10 @@ fun HomeScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppIcon()
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+        }
         Text(stringResource(R.string.home_contacts_count, count), style = MaterialTheme.typography.bodyMedium)
         draft?.let { DraftCard(draft = it, onResume = onResume, onDiscard = viewModel::discardDraft) }
         Button(onClick = onScan, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
