@@ -16,10 +16,31 @@ import javax.inject.Inject
  */
 class EntityExtractor @Inject constructor() {
 
-    fun extract(card: CardOcr): List<Entity> =
-        extract(card.front, Side.FRONT) + (card.back?.let { extract(it, Side.BACK) } ?: emptyList())
+    /**
+     * Both sides of a card. E-mails and websites of either side help the other: a logo on the front
+     * ("VISION R&D") is recognized as the company by the e-mail domain printed on the back.
+     */
+    fun extract(card: CardOcr): List<Entity> {
+        val front = contacts(OcrCleanup.clean(card.front), Side.FRONT)
+        val back = card.back?.let { contacts(OcrCleanup.clean(it), Side.BACK) } ?: emptyList()
+        val hints = front + back
+        return fields(OcrCleanup.clean(card.front), Side.FRONT, front, hints) +
+            (card.back?.let { fields(OcrCleanup.clean(it), Side.BACK, back, hints) } ?: emptyList())
+    }
 
-    fun extract(page: OcrPage, side: Side): List<Entity> {
+    fun extract(rawPage: OcrPage, side: Side): List<Entity> {
+        // Typical OCR misreadings fixed first: "Sp. z o.0.", "jan®firma.pl", "IMariusz" (see OcrCleanup).
+        val page = OcrCleanup.clean(rawPage)
+        val contacts = contacts(page, side)
+        return fields(page, side, contacts, contacts)
+    }
+
+    /** Name, company, position… of one side, with [hints] (e-mails, websites) from the whole card. */
+    private fun fields(page: OcrPage, side: Side, contacts: List<Entity>, hints: List<Entity>): List<Entity> =
+        (CardFieldRules.extract(page, side, hints) + contacts).sortedBy { it.type.ordinal }
+
+    /** Phones, e-mails, websites, profiles and addresses of one (cleaned) side. */
+    private fun contacts(page: OcrPage, side: Side): List<Entity> {
         val found = mutableListOf<Entity>()
         for (block in page.blocks) {
             block.lines.forEach { line ->
@@ -38,10 +59,9 @@ class EntityExtractor @Inject constructor() {
             }
         }
         found += addresses(page, side)
-        val contacts = found
+        return found
             .groupBy { it.type to it.value }
             .map { (_, same) -> same.maxBy { it.confidence } }
-        return (CardFieldRules.extract(page, side, contacts) + contacts).sortedBy { it.type.ordinal }
     }
 
     // --- phones -----------------------------------------------------------------------------
@@ -253,7 +273,7 @@ class EntityExtractor @Inject constructor() {
         val EMAIL = Regex("[A-Za-z0-9._%+\\-]+@[A-Za-z0-9\\-]+(?:\\.[A-Za-z0-9\\-]+)*\\.[A-Za-z]{2,}")
         val URL = Regex(
             "(?i)\\b(?:https?://)?(?:www\\.)?[a-z0-9][a-z0-9\\-]*(?:\\.[a-z0-9\\-]+)*" +
-                "\\.(?:pl|com|eu|net|org|io|info|biz|de|uk|co|online|tech|app|dev|gov|edu)\\b(?:/[^\\s,;]*)?",
+                "\\.(?:pl|com|eu|net|org|io|ai|info|biz|de|uk|co|online|tech|app|dev|gov|edu)\\b(?:/[^\\s,;]*)?",
         )
         val SOCIAL_HOSTS = listOf(
             "linkedin.com", "facebook.com", "fb.com", "instagram.com", "twitter.com", "x.com", "github.com", "youtube.com",

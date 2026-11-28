@@ -137,6 +137,42 @@ class CardFieldRulesTest {
     }
 
     @Test
+    fun `name on two lines and a title written out are handled`() {
+        val found = extract("NOWAK-KOWALSKA", "Ewa", "MAGISTER FARMACJI", "KONSULTANT MEDYCZNY")
+        assertEquals("Ewa", found.value(EntityType.FIRST_NAME))
+        assertEquals("Nowak-Kowalska", found.value(EntityType.LAST_NAME))
+        assertEquals("KONSULTANT MEDYCZNY", found.value(EntityType.POSITION))
+    }
+
+    @Test
+    fun `member of the board is a position`() {
+        assertEquals("Member of the Board", extract("Jan Kowalski", "Member of the Board").value(EntityType.POSITION))
+    }
+
+    @Test
+    fun `logo split into lines matches the e-mail domain`() {
+        val page = OcrPage(
+            listOf(
+                OcrBlock(listOf(OcrLine("VISION", 1f), OcrLine("R&D", 1f))),
+                OcrBlock(listOf(OcrLine("Jan Kowalski", 1f), OcrLine("jan@visionrd.pl", 1f))),
+            ),
+        )
+        assertEquals("VISION R&D", extractor.extract(page, Side.FRONT).value(EntityType.COMPANY))
+    }
+
+    @Test
+    fun `logo on the front, e-mail domain on the back`() {
+        val card = com.wizytowki.ocr.CardOcr(
+            front = OcrPage(listOf(OcrBlock(listOf(OcrLine("VISION", 1f), OcrLine("R&D", 1f))), OcrBlock(listOf(OcrLine("See wider.", 1f))))),
+            back = OcrPage(listOf(OcrBlock(listOf(OcrLine("Jan Kowalski", 1f), OcrLine("jan@visionrd.pl", 1f))))),
+            durationMs = 0,
+        )
+        val companies = extractor.extract(card).filter { it.type == EntityType.COMPANY }
+        assertEquals(listOf("VISION R&D"), companies.map { it.value })
+        assertEquals(Side.FRONT, companies.single().side)
+    }
+
+    @Test
     fun `company by legal form`() {
         assertEquals("ACME Polska Sp. z o.o.", extract("ACME Polska Sp. z o.o.").value(EntityType.COMPANY))
         assertEquals("Żabka Polska S.A.", extract("Żabka Polska S.A.").value(EntityType.COMPANY))
