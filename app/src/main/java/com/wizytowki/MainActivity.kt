@@ -111,6 +111,7 @@ fun WizytowkiNavigation() {
                 onOpenContact = { navController.navigate(Routes.contactDetail(it)) },
                 onOpenCompany = { navController.navigate(Routes.companyDetail(it)) },
                 onBack = { navController.popBackStack() },
+                onScan = { navController.navigate(Routes.scan()) },
             )
         }
         composable(

@@ -118,11 +118,18 @@
     <string name="date_today">today</string>
     <string name="date_yesterday">yesterday</string>
     <string name="browse_title">Contacts and companies</string>
-    <string name="browse_search">Search: name, company, phone, email</string>
-    <string name="browse_people">People (%1$d)</string>
-    <string name="browse_companies">Companies (%1$d)</string>
+    <string name="browse_search">Search people, companies, phones…</string>
+    <string name="browse_people">People · %1$d</string>
+    <string name="browse_companies">Companies · %1$d</string>
     <string name="browse_empty">Nothing found.</string>
     <string name="browse_company_people">People: %1$d</string>
+    <string name="browse_scan">Scan</string>
+    <string name="browse_show">Show</string>
+    <string name="browse_show_all">Show all</string>
+    <plurals name="browse_nameless">
+        <item quantity="one">%d entry without a name to complete</item>
+        <item quantity="other">%d entries without a name to complete</item>
+    </plurals>
     <string name="export_action">Export contacts</string>
     <string name="export_choose">File format</string>
     <string name="export_vcard">vCard (.vcf)</string>

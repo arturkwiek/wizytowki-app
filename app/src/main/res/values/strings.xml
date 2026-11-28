@@ -122,11 +122,20 @@
     <string name="date_today">dziś</string>
     <string name="date_yesterday">wczoraj</string>
     <string name="browse_title">Kontakty i firmy</string>
-    <string name="browse_search">Szukaj: imię, nazwisko, firma, telefon, e-mail</string>
-    <string name="browse_people">Osoby (%1$d)</string>
-    <string name="browse_companies">Firmy (%1$d)</string>
+    <string name="browse_search">Szukaj osoby, firmy, telefonu…</string>
+    <string name="browse_people">Osoby · %1$d</string>
+    <string name="browse_companies">Firmy · %1$d</string>
     <string name="browse_empty">Nic nie znaleziono.</string>
     <string name="browse_company_people">Osoby: %1$d</string>
+    <string name="browse_scan">Skanuj</string>
+    <string name="browse_show">Pokaż</string>
+    <string name="browse_show_all">Pokaż wszystkie</string>
+    <plurals name="browse_nameless">
+        <item quantity="one">%d wpis bez nazwiska do uzupełnienia</item>
+        <item quantity="few">%d wpisy bez nazwiska do uzupełnienia</item>
+        <item quantity="many">%d wpisów bez nazwiska do uzupełnienia</item>
+        <item quantity="other">%d wpisu bez nazwiska do uzupełnienia</item>
+    </plurals>
     <string name="export_action">Eksportuj kontakty</string>
     <string name="export_choose">Format pliku</string>
     <string name="export_vcard">vCard (.vcf)</string>

@@ -1,31 +1,52 @@
 package com.wizytowki.ui.contact
 
+import android.content.res.Resources
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.wizytowki.ui.theme.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -35,6 +56,10 @@ import com.wizytowki.data.CompanySummary
 import com.wizytowki.data.ContactQueries
 import com.wizytowki.data.ContactSummary
 import com.wizytowki.domain.fold
+import com.wizytowki.ui.theme.Avatar
+import com.wizytowki.ui.theme.SectionHeader
+import com.wizytowki.ui.theme.TextButton
+import com.wizytowki.ui.theme.WizytowkiTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -109,68 +134,212 @@ class BrowseViewModel @Inject constructor(queries: ContactQueries, private val s
     }
 }
 
+/**
+ * Look of docs/UI_REDESIGN.md, section 3: top bar with Back and Export, search pill, People ·
+ * Companies segments, a warning about entries without a name, letter headings and a Scan button.
+ */
 @Composable
-fun BrowseScreen(viewModel: BrowseViewModel, onOpenContact: (Long) -> Unit, onOpenCompany: (Long) -> Unit, onBack: () -> Unit) {
+fun BrowseScreen(
+    viewModel: BrowseViewModel,
+    onOpenContact: (Long) -> Unit,
+    onOpenCompany: (Long) -> Unit,
+    onBack: () -> Unit,
+    onScan: () -> Unit,
+    exportViewModel: ExportViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsState()
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.browse_title), style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = viewModel::search,
-            label = { Text(stringResource(R.string.browse_search)) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        TabRow(selectedTabIndex = state.tab.ordinal) {
-            Tab(
-                selected = state.tab == BrowseTab.PEOPLE,
-                onClick = { viewModel.selectTab(BrowseTab.PEOPLE) },
-                text = { Text(stringResource(R.string.browse_people, state.people.size)) },
-            )
-            Tab(
-                selected = state.tab == BrowseTab.COMPANIES,
-                onClick = { viewModel.selectTab(BrowseTab.COMPANIES) },
-                text = { Text(stringResource(R.string.browse_companies, state.companies.size)) },
-            )
-        }
-        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (state.tab) {
-                BrowseTab.PEOPLE -> {
-                    if (state.people.isEmpty()) item { Text(stringResource(R.string.browse_empty)) }
-                    items(state.people, key = { it.personId }) { person ->
-                        Row(
-                            title = person.name.ifBlank { stringResource(R.string.contact_no_name) },
-                            subtitle = listOf(person.position, person.company).filter { it.isNotBlank() }.joinToString(" · "),
-                        ) { onOpenContact(person.personId) }
+    // Only the entries without a name, after "Show" on the warning (a view filter; data unchanged).
+    var onlyNameless by rememberSaveable { mutableStateOf(false) }
+    val nameless = state.people.count { it.name.isBlank() }
+    val people = if (onlyNameless && nameless > 0) state.people.filter { it.name.isBlank() } else state.people
+    Box(Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TopBar(stringResource(R.string.browse_title), onBack) { ExportButton(exportViewModel) }
+            ExportStatus(exportViewModel)
+            SearchPill(state.query, viewModel::search)
+            Segments(state.tab, state.people.size, state.companies.size, viewModel::selectTab)
+            if (state.tab == BrowseTab.PEOPLE && nameless > 0) {
+                NamelessWarning(nameless, onlyNameless) { onlyNameless = !onlyNameless }
+            }
+            LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 96.dp)) {
+                when (state.tab) {
+                    BrowseTab.PEOPLE -> {
+                        if (people.isEmpty()) item { Text(stringResource(R.string.browse_empty)) }
+                        var letter: String? = null
+                        people.forEach { person ->
+                            val first = indexLetter(person.lastName.ifBlank { person.firstName })
+                            if (first != letter) {
+                                letter = first
+                                item(key = "letter-p-$first") { LetterHeader(first) }
+                            }
+                            item(key = person.personId) {
+                                ListRow(
+                                    name = person.name,
+                                    title = person.name.ifBlank { stringResource(R.string.contact_no_name) },
+                                    subtitle = listOf(person.position, person.company).filter { it.isNotBlank() }.joinToString(" · "),
+                                ) { onOpenContact(person.personId) }
+                            }
+                        }
                     }
-                }
-                BrowseTab.COMPANIES -> {
-                    if (state.companies.isEmpty()) item { Text(stringResource(R.string.browse_empty)) }
-                    items(state.companies, key = { it.companyId }) { company ->
-                        Row(
-                            title = company.name.ifBlank { stringResource(R.string.company_no_name) },
-                            subtitle = stringResource(R.string.browse_company_people, company.people),
-                        ) { onOpenCompany(company.companyId) }
+                    BrowseTab.COMPANIES -> {
+                        if (state.companies.isEmpty()) item { Text(stringResource(R.string.browse_empty)) }
+                        var letter: String? = null
+                        state.companies.forEach { company ->
+                            val first = indexLetter(company.name)
+                            if (first != letter) {
+                                letter = first
+                                item(key = "letter-c-$first") { LetterHeader(first) }
+                            }
+                            item(key = "c-${company.companyId}") {
+                                ListRow(
+                                    name = company.name,
+                                    title = company.name.ifBlank { stringResource(R.string.company_no_name) },
+                                    subtitle = stringResource(R.string.browse_company_people, company.people),
+                                ) { onOpenCompany(company.companyId) }
+                            }
+                        }
                     }
                 }
             }
         }
-        // Export of all saved contacts to vCard, CSV or JSON (#122).
-        ExportSection(hiltViewModel())
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_back))
+        ExtendedFloatingActionButton(
+            onClick = onScan,
+            icon = { Icon(Icons.Outlined.DocumentScanner, contentDescription = null) },
+            text = { Text(stringResource(R.string.browse_scan)) },
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+        )
+    }
+}
+
+/** First letter for the list headings; names that do not start with a letter go under "#". */
+private fun indexLetter(name: String): String =
+    name.trim().firstOrNull()?.takeIf { it.isLetter() }?.uppercase() ?: "#"
+
+/** Top bar of the list screens: Back, title and actions on the right. */
+@Composable
+fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+        }
+        Text(
+            title,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+        )
+        actions()
+    }
+}
+
+@Composable
+private fun SearchPill(query: String, onSearch: (String) -> Unit) {
+    val pill = RoundedCornerShape(28.dp)
+    TextField(
+        value = query,
+        onValueChange = onSearch,
+        placeholder = { Text(stringResource(R.string.browse_search)) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        singleLine = true,
+        shape = pill,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun Segments(tab: BrowseTab, people: Int, companies: Int, onSelect: (BrowseTab) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(28.dp)).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Segment(stringResource(R.string.browse_people, people), tab == BrowseTab.PEOPLE, Modifier.weight(1f)) { onSelect(BrowseTab.PEOPLE) }
+        Segment(stringResource(R.string.browse_companies, companies), tab == BrowseTab.COMPANIES, Modifier.weight(1f)) { onSelect(BrowseTab.COMPANIES) }
+    }
+}
+
+@Composable
+private fun Segment(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(24.dp))
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun NamelessWarning(count: Int, filtered: Boolean, onToggle: () -> Unit) {
+    val colors = WizytowkiTheme.colors
+    val resources: Resources = LocalContext.current.resources
+    Row(
+        Modifier.fillMaxWidth().background(colors.warningContainer, RoundedCornerShape(14.dp)).padding(start = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = colors.warningOutline, modifier = Modifier.size(20.dp))
+        Text(
+            resources.getQuantityString(R.plurals.browse_nameless, count, count),
+            color = colors.onWarningContainer,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            onClick = onToggle,
+            modifier = Modifier.heightIn(min = 48.dp),
+            colors = ButtonDefaults.textButtonColors(contentColor = colors.warningOutline),
+        ) {
+            Text(stringResource(if (filtered) R.string.browse_show_all else R.string.browse_show), fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
-private fun Row(title: String, subtitle: String, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
-        Column(modifier = Modifier.padding(16.dp).heightIn(min = 24.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+private fun LetterHeader(letter: String) {
+    SectionHeader(letter, Modifier.padding(start = 4.dp, top = 12.dp, bottom = 4.dp))
+}
+
+@Composable
+private fun ListRow(name: String, title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Avatar(name, size = 44.dp)
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (name.isBlank()) WizytowkiTheme.colors.warningOutline else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (subtitle.isNotEmpty()) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
