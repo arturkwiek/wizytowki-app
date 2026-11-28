@@ -20,6 +20,7 @@ import com.wizytowki.data.EventSummary
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import com.wizytowki.data.EventModeGuard
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -28,7 +29,13 @@ class HomeViewModel @Inject constructor(
     private val draftStore: DraftStore,
     events: EventQueries,
     private val activeEvent: ActiveEventStore,
+    private val eventMode: EventModeGuard,
 ) : ViewModel() {
+    /** Name of an event whose mode ended by itself (WF-37), for "Zakończono tryb: …". */
+    val endedEvent: StateFlow<String?> = eventMode.ended
+
+    fun dismissEndedEvent() = eventMode.dismiss()
+
     /** Event of the mode "Jestem na wydarzeniu" with its number of scans (WF-37); null when off. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val activeEventSummary: StateFlow<EventSummary?> = activeEvent.activeEventId
@@ -55,6 +62,8 @@ class HomeViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { draftStore.load() }
+        // At start: a finished or deleted event ends the mode (WF-37).
+        viewModelScope.launch { eventMode.check() }
     }
 
     fun discardDraft() {

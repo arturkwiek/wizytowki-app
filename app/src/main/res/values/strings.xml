@@ -58,6 +58,7 @@
     <string name="event_mode_info">Wybierz wydarzenie albo utwórz nowe. Do czasu zakończenia każda zeskanowana wizytówka zostanie do niego przypisana; w podglądzie przypisanie można zmienić.</string>
     <string name="event_active">Jestem na: %1$s</string>
     <string name="event_stop">Zakończ</string>
+    <string name="event_mode_ended">Zakończono tryb: %1$s</string>
     <string name="event_new">Nowe wydarzenie</string>
     <string name="event_existing">Istniejące wydarzenia</string>
     <string name="event_name">Nazwa wydarzenia</string>

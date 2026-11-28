@@ -58,6 +58,7 @@
     <string name="event_mode_info">Choose an event or create a new one. Until you end it, every scanned card is assigned to it; you can change that in the preview.</string>
     <string name="event_active">At: %1$s</string>
     <string name="event_stop">End</string>
+    <string name="event_mode_ended">Event mode ended: %1$s</string>
     <string name="event_new">New event</string>
     <string name="event_existing">Existing events</string>
     <string name="event_name">Event name</string>

@@ -33,6 +33,8 @@ import com.wizytowki.data.EventSummary
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
+import com.wizytowki.data.EventModeGuard
+import kotlinx.coroutines.flow.first
 
 sealed interface PreviewUiState {
     data object Analyzing : PreviewUiState
@@ -55,6 +57,8 @@ sealed interface PreviewUiState {
         val photos: List<String> = emptyList(),
         /** Event where the card was scanned (WF-36, WF-37): the active event at first, then the user's choice. */
         val eventId: Long? = null,
+        /** [eventId] came from the mode "Jestem na wydarzeniu", not from the user's choice in the preview. */
+        val eventFromMode: Boolean = false,
         /** Approximate place of the scan, "lat, lon" (WF-24), optional. */
         val location: String = "",
     ) : PreviewUiState {
@@ -100,6 +104,7 @@ class PreviewViewModel @Inject constructor(
     private val contacts: ContactRepository,
     private val eventQueries: EventQueries,
     private val activeEvent: ActiveEventStore,
+    private val eventMode: EventModeGuard,
 ) : ViewModel() {
     private val _state = MutableStateFlow<PreviewUiState>(PreviewUiState.Analyzing)
     val state: StateFlow<PreviewUiState> = _state.asStateFlow()
@@ -143,7 +148,7 @@ class PreviewViewModel @Inject constructor(
     }
 
     /** Another event for this scan, or none (WF-37); the mode "Jestem na wydarzeniu" stays as it is. */
-    fun chooseEvent(eventId: Long?) = editReady { it.copy(eventId = eventId) }
+    fun chooseEvent(eventId: Long?) = editReady { it.copy(eventId = eventId, eventFromMode = false) }
 
     /** A new event, dated today, chosen for this scan (WF-37). */
     fun createEvent(name: String) {
@@ -245,7 +250,11 @@ class PreviewViewModel @Inject constructor(
         _state.value = ready.copy(save = SaveState.SAVING)
         viewModelScope.launch {
             _state.value = try {
-                action(ready, ScanRecord(front, session?.backUri, ready.ocr.rawText, location = ready.location, eventId = ready.eventId))
+                // The mode may have ended meanwhile (WF-37): its event is then not given to this scan,
+                // and an event that is no longer in the database is never given.
+                val ended = eventMode.check()
+                val eventId = ready.eventId.takeUnless { ended != null && it == ended && (ready.eventFromMode || isGone(it)) }
+                action(ready, ScanRecord(front, session?.backUri, ready.ocr.rawText, location = ready.location, eventId = eventId))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -253,6 +262,8 @@ class PreviewViewModel @Inject constructor(
             }
         }
     }
+
+    private suspend fun isGone(eventId: Long) = eventQueries.event(eventId).first() == null
 
     private fun analyze() {
         _state.value = PreviewUiState.Analyzing
@@ -264,6 +275,7 @@ class PreviewViewModel @Inject constructor(
                 _state.value = PreviewUiState.NoScan
                 return@launch
             }
+            eventMode.check()
             _state.value = try {
                 val ocr = cardRecognizer.recognize(front, session.backUri)
                 PreviewUiState.Ready(
@@ -272,6 +284,7 @@ class PreviewViewModel @Inject constructor(
                     photos = listOfNotNull(front, session.backUri),
                     // Mode "Jestem na wydarzeniu": every scan goes to the active event (WF-37).
                     eventId = activeEvent.activeEventId.value,
+                    eventFromMode = activeEvent.activeEventId.value != null,
                 )
             } catch (e: CancellationException) {
                 throw e

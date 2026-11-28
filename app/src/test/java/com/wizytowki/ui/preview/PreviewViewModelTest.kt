@@ -39,6 +39,7 @@ import com.wizytowki.data.EventSummary
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
+import com.wizytowki.data.EventModeGuard
 
 private class StubDraftStore(private val session: ScanSession?) : DraftStore {
     override val draft: StateFlow<ScanSession?> = MutableStateFlow(null)
@@ -110,7 +111,7 @@ class PreviewViewModelTest {
 
     @Test
     fun `analyzes both sides of the finished scan`() {
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
 
         val ready = vm.state.value as PreviewUiState.Ready
         assertEquals("text of f\ntel. 600 100 200", ready.ocr.front.text)
@@ -120,14 +121,14 @@ class PreviewViewModelTest {
 
     @Test
     fun `skipped back gives front only`() {
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
 
         assertNull((vm.state.value as PreviewUiState.Ready).ocr.back)
     }
 
     @Test
     fun `no draft means nothing to analyze`() {
-        val vm = PreviewViewModel(StubDraftStore(null), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(null), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
 
         assertEquals(PreviewUiState.NoScan, vm.state.value)
     }
@@ -135,7 +136,7 @@ class PreviewViewModelTest {
     @Test
     fun `failure can be retried`() {
         failures = 1
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         assertEquals(PreviewUiState.Failed, vm.state.value)
 
         vm.retry()
@@ -146,7 +147,7 @@ class PreviewViewModelTest {
     @Test
     fun `save stores the contact with the scan and can be retried after a failure`() {
         contacts.fail = true
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
 
         vm.save()
         assertEquals(SaveState.FAILED, (vm.state.value as PreviewUiState.Ready).save)
@@ -163,7 +164,7 @@ class PreviewViewModelTest {
 
     private fun duplicateVm(): PreviewViewModel {
         contacts.existing = listOf(SavedContact(7, null, ContactDraft(firstName = "Jan", phones = listOf("+48600100200"))))
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         vm.save()
         return vm
     }
@@ -208,7 +209,7 @@ class PreviewViewModelTest {
 
     @Test
     fun `WF-20 edited fields are saved and typed phones normalized`() {
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         assertEquals(listOf("f", "b"), vm.ready.photos)
 
         vm.edit(ContactField.FIRST_NAME, listOf("  Łucja "))
@@ -226,14 +227,14 @@ class PreviewViewModelTest {
 
     @Test
     fun `WF-23 typed and dictated comment is saved, also when updating a duplicate`() {
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         vm.editComment("Poznany na targach")
         vm.addDictation("zadzwonić w poniedziałek")
         vm.save()
         assertEquals("Poznany na targach zadzwonić w poniedziałek", contacts.saved.single().first.comment)
 
         contacts.existing = listOf(SavedContact(7, null, ContactDraft(firstName = "Jan", phones = listOf("+48600100200"))))
-        val dup = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), recognizer, EntityExtractor(), contacts, events, active)
+        val dup = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         dup.addDictation("druga rozmowa")
         dup.save()
         dup.confirmUpdate()
@@ -242,13 +243,13 @@ class PreviewViewModelTest {
 
     @Test
     fun `WF-24 event and place are saved with the card`() {
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         vm.createEvent("Targi Infosystem")
         vm.setLocation("52.40640, 16.92520")
         vm.save()
 
         val scan = contacts.saved.single().second
-        assertEquals(1L, scan.eventId)
+        assertEquals(101L, scan.eventId)
         assertEquals(listOf("Targi Infosystem"), events.created)
         assertEquals("52.40640, 16.92520", scan.location)
     }
@@ -256,16 +257,41 @@ class PreviewViewModelTest {
     @Test
     fun `WF-37 a scan in event mode goes to the active event`() {
         active.start(7)
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         assertEquals(7L, vm.ready.eventId)
         vm.save()
         assertEquals(7L, contacts.saved.single().second.eventId)
     }
 
     @Test
+    fun `WF-37 the mode ends before saving when the event is over, the scan gets no event`() {
+        active.start(7)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
+        // The event ended yesterday while the preview was open.
+        events.saved[7] = EventSummary(7, "Targi", LocalDate.now().minusDays(3), LocalDate.now().minusDays(1))
+        vm.save()
+
+        assertNull(contacts.saved.single().second.eventId)
+        assertNull(active.activeEventId.value)
+    }
+
+    @Test
+    fun `WF-37 the mode ends when its event is no longer in the database`() {
+        active.start(7)
+        val guard = EventModeGuard(events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, guard)
+        events.saved.remove(7)
+        vm.save()
+
+        assertNull(contacts.saved.single().second.eventId)
+        assertNull(active.activeEventId.value)
+        assertNull(guard.ended.value)
+    }
+
+    @Test
     fun `WF-37 the event can be changed or removed in the preview, the mode stays`() {
         active.start(7)
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         vm.chooseEvent(3)
         assertEquals(3L, vm.ready.eventId)
         vm.chooseEvent(null)
@@ -288,7 +314,7 @@ class PreviewViewModelTest {
 
     @Test
     fun `undo reverts the save and brings the scan back for editing`() {
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         vm.editComment("pierwsza wersja")
         vm.save()
         assertEquals(SaveState.SAVED, vm.ready.save)
@@ -322,7 +348,7 @@ class PreviewViewModelTest {
             TextRecognizer { OcrPage(listOf(OcrBlock(listOf(OcrLine("Nursee Sp. z o.o.", 1f), OcrLine("tel.: +48 510 002 513", 1f))))) },
             FragmentLanguageDetector(LanguageIdentifier { emptyList() }),
         )
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), companyOnly, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), companyOnly, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         assertTrue(vm.ready.draft.isCompanyOnly)
 
         vm.save()
@@ -342,7 +368,7 @@ class PreviewViewModelTest {
             TextRecognizer { OcrPage(listOf(OcrBlock(listOf(OcrLine("Nursee Sp. z o.o.", 1f))))) },
             FragmentLanguageDetector(LanguageIdentifier { emptyList() }),
         )
-        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), companyOnly, EntityExtractor(), contacts, events, active)
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), companyOnly, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
         vm.edit(ContactField.FIRST_NAME, listOf("Anna"))
         vm.save()
 
@@ -353,11 +379,17 @@ class PreviewViewModelTest {
 
 private class FakeEvents : EventQueries {
     val created = mutableListOf<String>()
-    override fun events(): Flow<List<EventSummary>> = flowOf(emptyList())
-    override fun event(id: Long): Flow<EventSummary?> = flowOf(null)
+    val saved = mutableMapOf(
+        3L to EventSummary(3, "Meetup"),
+        7L to EventSummary(7, "Targi", LocalDate.now(), LocalDate.now()),
+    )
+    override fun events(): Flow<List<EventSummary>> = flowOf(saved.values.toList())
+    override fun event(id: Long): Flow<EventSummary?> = flowOf(saved[id])
     override suspend fun create(name: String, dateFrom: LocalDate?, dateTo: LocalDate?, place: String): Long {
         created += name
-        return created.size.toLong()
+        val id = 100L + created.size
+        saved[id] = EventSummary(id, name, dateFrom, dateTo)
+        return id
     }
 }
 

@@ -61,6 +61,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.outlined.Event
 import com.wizytowki.data.EventSummary
 import com.wizytowki.ui.event.eventDetails
+import androidx.compose.material.icons.outlined.EventAvailable
 
 /**
  * Home screen (REQUIREMENTS 8a, screen 1; look: docs/UI_REDESIGN.md, section 2): the "Scan" tile
@@ -83,6 +84,7 @@ fun HomeScreen(
     val draft by viewModel.draft.collectAsState()
     val recent by viewModel.recent.collectAsState()
     val activeEvent by viewModel.activeEventSummary.collectAsState()
+    val endedEvent by viewModel.endedEvent.collectAsState()
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -93,6 +95,7 @@ fun HomeScreen(
             CounterTile(companies, R.plurals.home_companies_in_database, Modifier.weight(1f))
         }
         draft?.let { DraftCard(draft = it, onResume = onResume, onDiscard = viewModel::discardDraft) }
+        endedEvent?.let { EndedEventNote(it, viewModel::dismissEndedEvent) }
         // Mode "Jestem na wydarzeniu" (WF-37): every scan goes to this event.
         activeEvent?.let { EventBar(it, onStop = viewModel::stopEvent) }
         ScanTile(onScan)
@@ -186,6 +189,29 @@ private fun EventBar(event: EventSummary, onStop: () -> Unit) {
             TextButton(onClick = onStop, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.event_stop), fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+/** The mode ended by itself after the event's last day (WF-37). */
+@Composable
+private fun EndedEventNote(name: String, onDismiss: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Row(
+            Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Outlined.EventAvailable, contentDescription = null, tint = WizytowkiTheme.colors.link)
+            Text(
+                stringResource(R.string.event_mode_ended, name),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_ok)) }
         }
     }
 }
