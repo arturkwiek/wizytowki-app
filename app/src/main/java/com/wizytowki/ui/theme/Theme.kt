@@ -1,164 +1,194 @@
 package com.wizytowki.ui.theme
 
 import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
-private val md_theme_light_primary = Color(0xFF1D76DB)
-private val md_theme_light_onPrimary = Color(0xFFFFFFFF)
-private val md_theme_light_primaryContainer = Color(0xFFD9E2FF)
-private val md_theme_light_onPrimaryContainer = Color(0xFF001452)
-private val md_theme_light_secondary = Color(0xFF735B70)
-private val md_theme_light_onSecondary = Color(0xFFFFFFFF)
-private val md_theme_light_secondaryContainer = Color(0xFFFFD8F3)
-private val md_theme_light_onSecondaryContainer = Color(0xFF2B192C)
-private val md_theme_light_tertiary = Color(0xFF7D5260)
-private val md_theme_light_onTertiary = Color(0xFFFFFFFF)
-private val md_theme_light_tertiaryContainer = Color(0xFFFFD8E4)
-private val md_theme_light_onTertiaryContainer = Color(0xFF31111D)
-private val md_theme_light_error = Color(0xFFB3261E)
-private val md_theme_light_errorContainer = Color(0xFFF9DEDC)
-private val md_theme_light_onError = Color(0xFFFFFFFF)
-private val md_theme_light_onErrorContainer = Color(0xFF410E0B)
-private val md_theme_light_background = Color(0xFFFFFBFE)
-private val md_theme_light_onBackground = Color(0xFF1C1B1F)
-private val md_theme_light_surface = Color(0xFFFFFBFE)
-private val md_theme_light_onSurface = Color(0xFF1C1B1F)
-private val md_theme_light_surfaceVariant = Color(0xFFEAE1EC)
-private val md_theme_light_onSurfaceVariant = Color(0xFF49454E)
-private val md_theme_light_outline = Color(0xFF79747E)
-private val md_theme_light_inverseOnSurface = Color(0xFFF4EFF4)
-private val md_theme_light_inverseSurface = Color(0xFF313033)
-private val md_theme_light_inversePrimary = Color(0xFFD9E2FF)
-private val md_theme_light_shadow = Color(0xFF000000)
-private val md_theme_light_surfaceTint = Color(0xFF1D76DB)
-
-private val md_theme_dark_primary = Color(0xFFD9E2FF)
-private val md_theme_dark_onPrimary = Color(0xFF002E78)
-private val md_theme_dark_primaryContainer = Color(0xFF1D5BAC)
-private val md_theme_dark_onPrimaryContainer = Color(0xFFD9E2FF)
-private val md_theme_dark_secondary = Color(0xFFE1BDD6)
-private val md_theme_dark_onSecondary = Color(0xFF442444)
-private val md_theme_dark_secondaryContainer = Color(0xFF5D3E5B)
-private val md_theme_dark_onSecondaryContainer = Color(0xFFFFD8F3)
-private val md_theme_dark_tertiary = Color(0xFFF5B8CE)
-private val md_theme_dark_onTertiary = Color(0xFF4A2635)
-private val md_theme_dark_tertiaryContainer = Color(0xFF63364C)
-private val md_theme_dark_onTertiaryContainer = Color(0xFFFFD8E4)
-private val md_theme_dark_error = Color(0xFFF2B8B5)
-private val md_theme_dark_errorContainer = Color(0xFF8C1D18)
-private val md_theme_dark_onError = Color(0xFF601410)
-private val md_theme_dark_onErrorContainer = Color(0xFFF9DEDC)
-private val md_theme_dark_background = Color(0xFF1C1B1F)
-private val md_theme_dark_onBackground = Color(0xFFE8E7EB)
-private val md_theme_dark_surface = Color(0xFF1C1B1F)
-private val md_theme_dark_onSurface = Color(0xFFE8E7EB)
-private val md_theme_dark_surfaceVariant = Color(0xFF49454E)
-private val md_theme_dark_onSurfaceVariant = Color(0xFFCAC7D0)
-private val md_theme_dark_outline = Color(0xFF938F99)
-private val md_theme_dark_inverseOnSurface = Color(0xFF1C1B1F)
-private val md_theme_dark_inverseSurface = Color(0xFFE8E7EB)
-private val md_theme_dark_inversePrimary = Color(0xFF1D76DB)
-private val md_theme_dark_shadow = Color(0xFF000000)
-private val md_theme_dark_surfaceTint = Color(0xFFD9E2FF)
-
-private val LightColors = lightColorScheme(
-    primary = md_theme_light_primary,
-    onPrimary = md_theme_light_onPrimary,
-    primaryContainer = md_theme_light_primaryContainer,
-    onPrimaryContainer = md_theme_light_onPrimaryContainer,
-    secondary = md_theme_light_secondary,
-    onSecondary = md_theme_light_onSecondary,
-    secondaryContainer = md_theme_light_secondaryContainer,
-    onSecondaryContainer = md_theme_light_onSecondaryContainer,
-    tertiary = md_theme_light_tertiary,
-    onTertiary = md_theme_light_onTertiary,
-    tertiaryContainer = md_theme_light_tertiaryContainer,
-    onTertiaryContainer = md_theme_light_onTertiaryContainer,
-    error = md_theme_light_error,
-    onError = md_theme_light_onError,
-    errorContainer = md_theme_light_errorContainer,
-    onErrorContainer = md_theme_light_onErrorContainer,
-    background = md_theme_light_background,
-    onBackground = md_theme_light_onBackground,
-    surface = md_theme_light_surface,
-    onSurface = md_theme_light_onSurface,
-    surfaceVariant = md_theme_light_surfaceVariant,
-    onSurfaceVariant = md_theme_light_onSurfaceVariant,
-    outline = md_theme_light_outline,
-    inverseOnSurface = md_theme_light_inverseOnSurface,
-    inverseSurface = md_theme_light_inverseSurface,
-    inversePrimary = md_theme_light_inversePrimary,
-    surfaceTint = md_theme_light_surfaceTint,
-)
+/** Brand blue of the app and its icon (docs/UI_REDESIGN.md, section 1). */
+val BrandBlue = Color(0xFF2F5BEA)
 
 private val DarkColors = darkColorScheme(
-    primary = md_theme_dark_primary,
-    onPrimary = md_theme_dark_onPrimary,
-    primaryContainer = md_theme_dark_primaryContainer,
-    onPrimaryContainer = md_theme_dark_onPrimaryContainer,
-    secondary = md_theme_dark_secondary,
-    onSecondary = md_theme_dark_onSecondary,
-    secondaryContainer = md_theme_dark_secondaryContainer,
-    onSecondaryContainer = md_theme_dark_onSecondaryContainer,
-    tertiary = md_theme_dark_tertiary,
-    onTertiary = md_theme_dark_onTertiary,
-    tertiaryContainer = md_theme_dark_tertiaryContainer,
-    onTertiaryContainer = md_theme_dark_onTertiaryContainer,
-    error = md_theme_dark_error,
-    onError = md_theme_dark_onError,
-    errorContainer = md_theme_dark_errorContainer,
-    onErrorContainer = md_theme_dark_onErrorContainer,
-    background = md_theme_dark_background,
-    onBackground = md_theme_dark_onBackground,
-    surface = md_theme_dark_surface,
-    onSurface = md_theme_dark_onSurface,
-    surfaceVariant = md_theme_dark_surfaceVariant,
-    onSurfaceVariant = md_theme_dark_onSurfaceVariant,
-    outline = md_theme_dark_outline,
-    inverseOnSurface = md_theme_dark_inverseOnSurface,
-    inverseSurface = md_theme_dark_inverseSurface,
-    inversePrimary = md_theme_dark_inversePrimary,
-    surfaceTint = md_theme_dark_surfaceTint,
+    primary = BrandBlue,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF223A86),
+    onPrimaryContainer = Color(0xFFDCE4FF),
+    inversePrimary = BrandBlue,
+    secondary = Color(0xFFAFC6FF),
+    onSecondary = Color(0xFF0E1A3D),
+    secondaryContainer = Color(0xFF232A3A),
+    onSecondaryContainer = Color(0xFFDCE4FF),
+    tertiary = Color(0xFFF6C86A),
+    onTertiary = Color(0xFF2E2412),
+    tertiaryContainer = Color(0xFF3A2E14),
+    onTertiaryContainer = Color(0xFFFBE3B0),
+    background = Color(0xFF0E121B),
+    onBackground = Color(0xFFE6E9F2),
+    surface = Color(0xFF0E121B),
+    onSurface = Color(0xFFE6E9F2),
+    surfaceVariant = Color(0xFF1A2030),
+    onSurfaceVariant = Color(0xFFA9B0C2),
+    surfaceTint = Color(0xFF0E121B),
+    surfaceBright = Color(0xFF232A3A),
+    surfaceDim = Color(0xFF0E121B),
+    surfaceContainerLowest = Color(0xFF0A0D14),
+    surfaceContainerLow = Color(0xFF121722),
+    surfaceContainer = Color(0xFF161B27),
+    surfaceContainerHigh = Color(0xFF1A2030),
+    surfaceContainerHighest = Color(0xFF202738),
+    outline = Color(0xFF5A6276),
+    outlineVariant = Color(0xFF232A3A),
+    inverseSurface = Color(0xFFE6E9F2),
+    inverseOnSurface = Color(0xFF161B27),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
 )
 
+/** Light theme: the same brand blue and amber warning, light backgrounds (Material 3, seed #2F5BEA). */
+private val LightColors = lightColorScheme(
+    primary = BrandBlue,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCE1FF),
+    onPrimaryContainer = Color(0xFF00164F),
+    inversePrimary = Color(0xFFB6C4FF),
+    secondary = Color(0xFF2449C4),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFDDE1F9),
+    onSecondaryContainer = Color(0xFF151B2C),
+    tertiary = Color(0xFF8A5A00),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFDF0D5),
+    onTertiaryContainer = Color(0xFF4A3200),
+    background = Color(0xFFFAF8FF),
+    onBackground = Color(0xFF1A1B22),
+    surface = Color(0xFFFAF8FF),
+    onSurface = Color(0xFF1A1B22),
+    surfaceVariant = Color(0xFFE8E7F1),
+    onSurfaceVariant = Color(0xFF45464F),
+    surfaceTint = Color(0xFFFAF8FF),
+    surfaceBright = Color(0xFFFAF8FF),
+    surfaceDim = Color(0xFFDAD9E2),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF4F3FC),
+    surfaceContainer = Color(0xFFEEEDF6),
+    surfaceContainerHigh = Color(0xFFE8E7F1),
+    surfaceContainerHighest = Color(0xFFE3E1EB),
+    outline = Color(0xFF767680),
+    outlineVariant = Color(0xFFC6C6D0),
+    inverseSurface = Color(0xFF2F3038),
+    inverseOnSurface = Color(0xFFF1F0F9),
+)
+
+/**
+ * Colours outside the Material roles (docs/UI_REDESIGN.md, section 1): light blue for links, icons
+ * and section headings, muted text for dates, the bottom bar, the amber warning and the avatars.
+ */
+@Immutable
+data class WizytowkiColors(
+    val link: Color,
+    val sectionHeader: Color,
+    val muted: Color,
+    val bottomBar: Color,
+    val bottomBarLine: Color,
+    val warningContainer: Color,
+    val warningContainerStrong: Color,
+    val warningOutline: Color,
+    val onWarningContainer: Color,
+    val avatars: List<Pair<Color, Color>>,
+)
+
+private val Avatars = listOf(
+    Color(0xFF2B3A6B) to Color(0xFFD9E2FF),
+    Color(0xFF4A3A1F) to Color(0xFFFBDFA6),
+    Color(0xFF1F4A43) to Color(0xFFB8EFE3),
+    Color(0xFF46284A) to Color(0xFFF3C8F0),
+)
+
+private val DarkExtra = WizytowkiColors(
+    link = Color(0xFFAFC6FF),
+    sectionHeader = Color(0xFF8FA9F5),
+    muted = Color(0xFF8A92A6),
+    bottomBar = Color(0xFF121722),
+    bottomBarLine = Color(0xFF232A3A),
+    warningContainer = Color(0xFF2E2412),
+    warningContainerStrong = Color(0xFF3A2E14),
+    warningOutline = Color(0xFFF6C86A),
+    onWarningContainer = Color(0xFFFBE3B0),
+    avatars = Avatars,
+)
+
+private val LightExtra = WizytowkiColors(
+    link = BrandBlue,
+    sectionHeader = Color(0xFF2449C4),
+    muted = Color(0xFF6B7080),
+    bottomBar = Color(0xFFF4F3FC),
+    bottomBarLine = Color(0xFFDDDCE6),
+    warningContainer = Color(0xFFFDF0D5),
+    warningContainerStrong = Color(0xFFFBE6BA),
+    warningOutline = Color(0xFFC98A12),
+    onWarningContainer = Color(0xFF4A3200),
+    avatars = Avatars,
+)
+
+private val LocalWizytowkiColors = staticCompositionLocalOf { DarkExtra }
+
+/** Shapes of section 1: fields 14 dp, cards and sections 20 dp, large tiles and pills 28 dp. */
+private val WizytowkiShapes = Shapes(
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
+/** Main buttons (18 dp). */
+val MainButtonShape = RoundedCornerShape(18.dp)
+
+/** Extra colours of the app theme, next to [MaterialTheme.colorScheme]. */
+object WizytowkiTheme {
+    val colors: WizytowkiColors
+        @Composable @ReadOnlyComposable get() = LocalWizytowkiColors.current
+}
+
+/**
+ * Fixed colours, the same on every phone: dynamic (wallpaper) colours are off (`dynamicColor = false`
+ * in the design, docs/UI_REDESIGN.md), so the app looks as designed.
+ */
 @Composable
 fun WizytowkiAppTheme(
     useDarkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (useDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        useDarkTheme -> DarkColors
-        else -> LightColors
-    }
+    val colorScheme = if (useDarkTheme) DarkColors else LightColors
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.primary.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !useDarkTheme
+            window.statusBarColor = colorScheme.background.toArgb()
+            window.navigationBarColor = colorScheme.background.toArgb()
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !useDarkTheme
+                isAppearanceLightNavigationBars = !useDarkTheme
+            }
         }
     }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        content = content
-    )
+    CompositionLocalProvider(LocalWizytowkiColors provides if (useDarkTheme) DarkExtra else LightExtra) {
+        MaterialTheme(colorScheme = colorScheme, shapes = WizytowkiShapes, content = content)
+    }
 }

@@ -15,9 +15,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.wizytowki.ui.theme.WizytowkiTheme
+import com.wizytowki.ui.theme.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.wizytowki.ui.theme.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -104,7 +105,7 @@ private fun SaveSection(save: SaveState, companyOnly: Boolean, onSave: () -> Uni
                     },
                 ),
                 style = MaterialTheme.typography.titleMedium,
-                color = if (save == SaveState.UNDO_FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                color = if (save == SaveState.UNDO_FAILED) MaterialTheme.colorScheme.error else WizytowkiTheme.colors.link,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onUndo, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_undo)) }
@@ -160,5 +161,5 @@ private fun Fragment(block: OcrBlock) {
 
 @Composable
 private fun LanguageTag(code: String) {
-    Text(code, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Text(code, style = MaterialTheme.typography.labelLarge, color = WizytowkiTheme.colors.link)
 }

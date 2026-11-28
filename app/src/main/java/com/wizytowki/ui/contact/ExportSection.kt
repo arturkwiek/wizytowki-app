@@ -13,9 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.wizytowki.ui.theme.WizytowkiTheme
+import com.wizytowki.ui.theme.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.wizytowki.ui.theme.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -117,7 +118,7 @@ fun ExportSection(viewModel: ExportViewModel) {
     }
     when (val s = state) {
         ExportState.Working -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        is ExportState.Done -> Text(stringResource(R.string.export_done, s.count), color = MaterialTheme.colorScheme.primary)
+        is ExportState.Done -> Text(stringResource(R.string.export_done, s.count), color = WizytowkiTheme.colors.link)
         ExportState.Failed -> Text(stringResource(R.string.export_failed), color = MaterialTheme.colorScheme.error)
         ExportState.Idle -> Unit
     }
