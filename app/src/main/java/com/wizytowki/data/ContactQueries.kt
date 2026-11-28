@@ -20,6 +20,8 @@ data class ContactSummary(
     val position: String,
     /** Phones and e-mails, so a list can be searched by them too (#112). */
     val contactData: List<String> = emptyList(),
+    /** When the person was last added or changed (date on the home list). */
+    val updatedAt: LocalDateTime? = null,
 ) {
     val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 }
@@ -106,6 +108,7 @@ class RoomContactQueries @Inject constructor(private val db: WizytowkiDatabase) 
                 company = person.currentCompanyId?.let { companyNames[it] }.orEmpty(),
                 position = job?.positionPl?.ifBlank { job.positionEn }.orEmpty(),
                 contactData = person.phones.splitLines() + person.emails.splitLines(),
+                updatedAt = person.updatedAt,
             )
         }
     }

@@ -3,7 +3,6 @@
     <string name="app_name">Wizytówki</string>
 
     <!-- Navigation and screens -->
-    <string name="nav_scan">Skanuj</string>
     <string name="nav_contacts">Kontakty</string>
     <string name="nav_companies">Firmy</string>
     <string name="nav_settings">Ustawienia</string>
@@ -97,7 +96,6 @@
     <string name="duplicate_save_choice">Zapisz wybór</string>
     <string name="duplicate_updated">Zaktualizowano kontakt</string>
     <string name="action_back">Wstecz</string>
-    <string name="home_contacts_count">Kontakty w bazie: %d</string>
     <string name="home_recent">Ostatnio dodane</string>
     <string name="home_browse">Kontakty i firmy</string>
     <string name="home_add_manually">Dodaj kontakt ręcznie</string>
@@ -105,7 +103,24 @@
     <string name="add_contact_duplicate">Ta osoba jest już chyba zapisana: %1$s</string>
     <string name="add_contact_open_existing">Otwórz zapisany kontakt</string>
     <string name="add_contact_save_anyway">Zapisz jako nowy mimo to</string>
-    <string name="home_build_info">Wersja %1$s · %2$s · zbudowano %3$s</string>
+    <string name="home_build_info">Wersja %1$s · %2$s</string>
+    <plurals name="home_people_in_database">
+        <item quantity="one">osoba w bazie</item>
+        <item quantity="few">osoby w bazie</item>
+        <item quantity="many">osób w bazie</item>
+        <item quantity="other">osoby w bazie</item>
+    </plurals>
+    <plurals name="home_companies_in_database">
+        <item quantity="one">firma w bazie</item>
+        <item quantity="few">firmy w bazie</item>
+        <item quantity="many">firm w bazie</item>
+        <item quantity="other">firmy w bazie</item>
+    </plurals>
+    <string name="home_scan_card">Skanuj wizytówkę</string>
+    <string name="home_scan_hint">Przód, potem tył · około 30 sekund</string>
+    <string name="home_all">Wszystkie</string>
+    <string name="date_today">dziś</string>
+    <string name="date_yesterday">wczoraj</string>
     <string name="browse_title">Kontakty i firmy</string>
     <string name="browse_search">Szukaj: imię, nazwisko, firma, telefon, e-mail</string>
     <string name="browse_people">Osoby (%1$d)</string>

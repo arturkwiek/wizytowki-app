@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.flow.map
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -26,6 +27,10 @@ class HomeViewModel @Inject constructor(
 
     /** Number of saved contacts; collecting it opens (and on first run creates) the encrypted database. */
     val contactCount: StateFlow<Int> = personDao.countPersons()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** Number of saved companies, shown next to the contacts (docs/UI_REDESIGN.md, section 2). */
+    val companyCount: StateFlow<Int> = queries.companies().map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Interrupted scan that can be resumed (UI-09). */
