@@ -62,7 +62,13 @@ class OcrAccuracyTest {
             val front = copy(card.dir, "cards/${card.id}_front.jpg")!!
             val back = copy(card.dir, "cards/${card.id}_back.jpg")
             val start = System.currentTimeMillis()
-            val merged = CardMerger.merge(extractor.extract(recognizer.recognize(front, back)))
+            val ocr = recognizer.recognize(front, back)
+            // Diagnostics: -Pandroid.testInstrumentationRunnerArguments.dumpOcr=true logs what OCR read.
+            if (InstrumentationRegistry.getArguments().getString("dumpOcr") == "true") {
+                Log.i(TAG, "OCR ${card.name}:\n" + ocr.front.blocks.joinToString("\n") { "  [${it.language?.language}] " + it.text.replace("\n", " / ") } +
+                    "\n  ---\n" + ocr.back?.blocks.orEmpty().joinToString("\n") { "  [${it.language?.language}] " + it.text.replace("\n", " / ") })
+            }
+            val merged = CardMerger.merge(extractor.extract(ocr))
             times[card.name] = System.currentTimeMillis() - start
             val expected = assets.open("${card.dir}/expected/${card.id}.json").reader().use { parse(it.readText()) }
             report += AccuracyScorer.score(card.name, expected, merged)

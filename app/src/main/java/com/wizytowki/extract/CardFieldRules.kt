@@ -13,7 +13,7 @@ import java.text.Normalizer
 internal object CardFieldRules {
 
     fun extract(page: OcrPage, side: Side, contacts: List<Entity>): List<Entity> {
-        val lines = page.blocks.flatMap { block -> block.lines.map { Line(it, block.language?.language) } }
+        val lines = page.blocks.flatMapIndexed { b, block -> block.lines.map { Line(it, block.language?.language, b) } }
         val result = mutableListOf<Entity>()
         result += nips(lines, side)
 
@@ -38,7 +38,7 @@ internal object CardFieldRules {
         return result
     }
 
-    private data class Line(val ocr: OcrLine, val language: Language?) {
+    private data class Line(val ocr: OcrLine, val language: Language?, val block: Int = 0) {
         val text: String get() = ocr.text
     }
 
@@ -76,8 +76,14 @@ internal object CardFieldRules {
         if (legal.isNotEmpty()) {
             return legal.map { fieldEntity(EntityType.COMPANY, it.text.trim(), side, it, COMPANY_CERTAINTY) }
         }
-        val byDomain = lines.firstOrNull { line -> fold(line.text).replace(" ", "").let { it.length >= 3 && it in domains } }
-        return listOfNotNull(byDomain?.let { fieldEntity(EntityType.COMPANY, it.text.trim(), side, it, COMPANY_DOMAIN_CERTAINTY) })
+        fun key(text: String) = fold(text).filter { it.isLetterOrDigit() }
+        val byDomain = lines.firstOrNull { line -> key(line.text).let { it.length >= 3 && it in domains } }
+        if (byDomain != null) return listOf(fieldEntity(EntityType.COMPANY, byDomain.text.trim(), side, byDomain, COMPANY_DOMAIN_CERTAINTY))
+        // A logo split into lines by OCR: "VISION" / "R&D" matches the domain visionrd.pl as a whole.
+        val block = lines.groupBy { it.block }.values.firstOrNull { group ->
+            group.size > 1 && key(group.joinToString(" ") { it.text }).let { it.length >= 3 && it in domains }
+        } ?: return emptyList()
+        return listOf(fieldEntity(EntityType.COMPANY, block.joinToString(" ") { it.text.trim() }, side, block.first(), COMPANY_DOMAIN_CERTAINTY))
     }
 
     private fun domainName(value: String): String {
@@ -91,8 +97,8 @@ internal object CardFieldRules {
 
     private fun name(candidates: List<Line>, side: Side, emailLocals: List<String>, all: List<Line>): List<Entity> {
         val maxHeight = candidates.mapNotNull { it.ocr.box?.height }.maxOrNull()
-        val best = candidates.mapNotNull { line ->
-            val tokens = nameTokens(line.text) ?: return@mapNotNull null
+        val options = candidates.mapNotNull { line -> nameTokens(line.text)?.let { line to it } } + splitNames(candidates, all)
+        val best = options.map { (line, tokens) ->
             val folded = tokens.map { fold(it) }
             var score = NAME_BASE
             if (folded.any { it in FIRST_NAMES }) score += 0.25f
@@ -111,6 +117,22 @@ internal object CardFieldRules {
             Entity(EntityType.LAST_NAME, last, line.text.trim(), side, confidence),
         )
     }
+
+    /**
+     * A name written on two lines, e.g. "Ewa" above "KRUCZEK-DENKOWSKA" (2026-11-28, real card): a line
+     * with one known first name next to a line with one surname-like word, in any order.
+     */
+    private fun splitNames(candidates: List<Line>, all: List<Line>): List<Pair<Line, List<String>>> =
+        candidates.mapNotNull { line ->
+            val first = line.text.trim().takeIf { NAME_WORD.matches(it) && fold(it) in FIRST_NAMES } ?: return@mapNotNull null
+            val i = all.indexOf(line)
+            val surname = listOfNotNull(all.getOrNull(i + 1), all.getOrNull(i - 1))
+                .filter { it in candidates }
+                .map { it.text.trim() }
+                .firstOrNull { NAME_WORD.matches(it) && fold(it) !in FIRST_NAMES && fold(it) !in NOT_NAME_WORDS }
+                ?: return@mapNotNull null
+            line to listOf(first, surname)
+        }
 
     /** 2–3 capitalized words after removing titles (dr, mgr inż., PhD), or null when it is not a name. */
     private fun nameTokens(text: String): List<String>? {
@@ -205,7 +227,8 @@ internal object CardFieldRules {
             "inżynier$W*|inzynier$W*|engineer|developer|programist$W*|architekt$W*|architect|analityk$W*|analyst|" +
             "koordynator$W*|coordinator|asystent$W*|assistant|sekretar$W*|secretary|księgow$W*|accountant|" +
             "radca prawny|adwokat|attorney|lawyer|partner|officer|executive|specialist|lead|leader|lider$W*|" +
-            "handlowiec|opiekun$W* klienta|account manager|sales|projektant$W*|designer|technik|technician)$B",
+            "handlowiec|opiekun$W* klienta|account manager|sales|projektant$W*|designer|technik|technician|" +
+            "member of the board|board member|chairman|członek rady)$B",
     )
     private val DEPARTMENT = rule("$B(dział$W*|dzial$W*|departament$W*|pion$W*|zespół|zespol|wydział$W*|department|division|team|unit)$B")
 
@@ -216,6 +239,9 @@ internal object CardFieldRules {
     private val SECOND_LEVEL = setOf("com", "co", "net", "org", "gov", "edu", "waw", "krakow")
 
     private val NOT_NAME_WORDS = setOf(
+        // Titles written out in full, e.g. "MAGISTER FARMACJI" (read "FARMACII") on a real card.
+        "magister", "farmacji", "farmacii", "doktor", "lekarz", "inzynier", "profesor", "licencjat", "mecenas",
+        "radca", "adwokat", "konsultant", "medyczny", "medyczna", "member", "board", "director", "manager",
         "solutions", "consulting", "group", "grupa", "systems", "technologies", "technology", "studio", "services",
         "software", "partners", "holding", "polska", "poland", "office", "biuro", "centrum", "center", "centre",
         "international", "global", "media", "marketing", "design", "logistics", "logistyka", "serwis", "service",
