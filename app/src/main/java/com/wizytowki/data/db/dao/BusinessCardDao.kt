@@ -20,6 +20,10 @@ interface BusinessCardDao {
     @Query("SELECT * FROM business_cards ORDER BY scannedAt DESC")
     fun getAllCards(): Flow<List<BusinessCardEntity>>
 
+    /** Cards of the company itself, without a person (#126). */
+    @Query("SELECT * FROM business_cards WHERE companyId = :companyId AND personId = 0 ORDER BY scannedAt DESC")
+    fun getCardsByCompany(companyId: Long): Flow<List<BusinessCardEntity>>
+
     /** All cards of [from] now belong to [to] (manual merge, WF-35). */
     @Query("UPDATE business_cards SET personId = :to WHERE personId = :from")
     suspend fun moveCards(from: Long, to: Long)

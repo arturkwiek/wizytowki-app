@@ -50,8 +50,15 @@ data class ContactDetails(
     val jobs: List<JobHistoryItem> = emptyList(),
 )
 
-/** Everything the company card shows (REQUIREMENTS 8a, screen 8): the company and its people. */
-data class CompanyDetails(val company: CompanyEntity, val people: List<ContactSummary>)
+/**
+ * Everything the company card shows (REQUIREMENTS 8a, screen 8): the company, its people and the
+ * cards of the company itself (#126).
+ */
+data class CompanyDetails(
+    val company: CompanyEntity,
+    val people: List<ContactSummary>,
+    val cards: List<BusinessCardEntity> = emptyList(),
+)
 
 /** Reading saved contacts for the screens; saving goes through [ContactRepository]. */
 interface ContactQueries {
@@ -133,7 +140,8 @@ class RoomContactQueries @Inject constructor(private val db: WizytowkiDatabase) 
         db.companyDao().getCompanyById(companyId),
         db.personDao().personsOfCompany(companyId),
         db.employmentHistoryDao().currentJobs(),
-    ) { company, persons, jobs ->
+        db.businessCardDao().getCardsByCompany(companyId),
+    ) { company, persons, jobs, cards ->
         company ?: return@combine null
         val jobByPerson = jobs.associateBy { it.personId }
         CompanyDetails(
@@ -142,6 +150,7 @@ class RoomContactQueries @Inject constructor(private val db: WizytowkiDatabase) 
                 val job = jobByPerson[person.id]
                 ContactSummary(person.id, person.firstName, person.lastName, company.name, job?.positionPl?.ifBlank { job.positionEn }.orEmpty())
             },
+            cards,
         )
     }
 }

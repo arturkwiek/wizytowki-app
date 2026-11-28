@@ -77,4 +77,12 @@ class ContactDraftTest {
         assertEquals(typed, typed.withDictation("   "))
         assertEquals("notatka", ContactDraft(comment = "  notatka \n").cleaned().comment)
     }
+
+    @Test
+    fun `#126 company only means no name but a company or NIP`() {
+        assertTrue(ContactDraft(company = "Nursee Sp. z o.o.", phones = listOf("+48510002513")).isCompanyOnly)
+        assertTrue(ContactDraft(nip = "5260250995").isCompanyOnly)
+        assertFalse(ContactDraft(firstName = "Anna", company = "Nursee").isCompanyOnly)
+        assertFalse(ContactDraft(phones = listOf("+48510002513")).isCompanyOnly)
+    }
 }

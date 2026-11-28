@@ -314,4 +314,43 @@ class ContactRepositoryTest {
         assertTrue(db.businessCardDao().getCardsByPerson(id).first().isEmpty())
         assertEquals("z rozmowy", db.personDao().getPersonById(id).first()!!.comment)
     }
+
+    @Test
+    fun companyCardWithoutPersonAndItsUndo() = runBlocking {
+        val queries = RoomContactQueries(db)
+        val jan = repository.saveNew(ContactDraft(firstName = "Jan", company = "Nursee Sp. z o.o.", emails = listOf("jan@nursee.ai")), ScanRecord(photo("n1.jpg"), null, ""))
+        val companyId = repository.savedContacts().single().companyId!!
+
+        val change = repository.saveCompanyCard(
+            ContactDraft(company = "NURSEE SP. Z O.O.", nip = "7011303009", phones = listOf("+48510002513"), emails = listOf("contact@nursee.ai")),
+            ScanRecord(photo("n2.jpg"), photo("n3.jpg"), "Nursee"),
+        )
+
+        // Linked to the existing company, no new person.
+        assertEquals(listOf(jan.personId), repository.savedContacts().map { it.personId })
+        val details = queries.company(companyId).first()!!
+        assertEquals("7011303009", details.company.nip)
+        assertEquals("+48510002513", details.company.phones)
+        assertEquals("contact@nursee.ai", details.company.emails)
+        assertEquals(1, details.cards.size)
+        assertEquals(1, details.people.size)
+        assertTrue(db.businessCardDao().getCardsByPerson(jan.personId).first().none { it.companyId != null })
+
+        repository.undo(change)
+        val after = queries.company(companyId).first()!!
+        assertEquals("", after.company.nip)
+        assertEquals("", after.company.phones)
+        assertTrue(after.cards.isEmpty())
+        assertTrue(change.cardPhotos.none { File(it).exists() })
+    }
+
+    @Test
+    fun companyCardCreatesANewCompany() = runBlocking {
+        val change = repository.saveCompanyCard(ContactDraft(company = "Nursee Sp. z o.o.", phones = listOf("+48510002513")), ScanRecord(photo("n4.jpg"), null, ""))
+
+        assertTrue(repository.savedContacts().isEmpty())
+        assertEquals(listOf("Nursee Sp. z o.o."), db.companyDao().getAllCompanies().first().map { it.name })
+        repository.undo(change)
+        assertTrue(db.companyDao().getAllCompanies().first().isEmpty())
+    }
 }

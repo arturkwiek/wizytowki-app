@@ -64,7 +64,7 @@ sealed interface PreviewUiState {
     }
 }
 
-enum class SaveState { IDLE, SAVING, SAVED, UPDATED, FAILED, UNDO_FAILED }
+enum class SaveState { IDLE, SAVING, SAVED, SAVED_COMPANY, UPDATED, FAILED, UNDO_FAILED }
 
 /**
  * The scanned person is already saved (WF-32): the saved and new values side by side with the
@@ -113,6 +113,8 @@ class PreviewViewModel @Inject constructor(
             // Phones typed by hand are stored like recognized ones, so duplicates still match (WF-13, WF-32).
             c.copy(phones = c.phones.map { entityExtractor.normalizePhone(it) ?: it }.distinct())
         }
+        // No person on the card, only a company: the company is saved, not a nameless contact (#126).
+        if (new.isCompanyOnly) return@persist finished(ready, SaveState.SAVED_COMPANY, contacts.saveCompanyCard(new, scan))
         val match = DuplicateFinder.find(new, contacts.savedContacts())
         if (match != null) {
             ready.copy(save = SaveState.IDLE, review = DuplicateReview(match, new))
@@ -193,7 +195,7 @@ class PreviewViewModel @Inject constructor(
     fun undo() {
         val ready = _state.value as? PreviewUiState.Ready ?: return
         val change = lastChange ?: return
-        if (ready.save !in setOf(SaveState.SAVED, SaveState.UPDATED, SaveState.UNDO_FAILED)) return
+        if (ready.save !in setOf(SaveState.SAVED, SaveState.SAVED_COMPANY, SaveState.UPDATED, SaveState.UNDO_FAILED)) return
         _state.value = ready.copy(save = SaveState.SAVING)
         viewModelScope.launch {
             _state.value = try {
