@@ -64,6 +64,11 @@ private class FakeContacts(var fail: Boolean = false) : ContactRepository {
     override suspend fun deletePerson(personId: Long) = Unit
     override suspend fun deleteCard(cardId: Long) = Unit
     override suspend fun addContact(contact: ContactDraft): Long = 0
+    val companyCards = mutableListOf<ContactDraft>()
+    override suspend fun saveCompanyCard(contact: ContactDraft, scan: ScanRecord): SavedChange {
+        companyCards += contact
+        return SavedChange.CompanyCard(3, 9, listOf("/cards/company_front.jpg"), createdCompany = true, companyBefore = null)
+    }
 
     var existing: List<SavedContact> = emptyList()
     val updated = mutableListOf<Pair<SavedContact, ContactDraft>>()
@@ -278,5 +283,39 @@ class PreviewViewModelTest {
         assertEquals(2L, contacts.undone.single().cardId)
         assertEquals(SaveState.IDLE, vm.ready.save)
         assertEquals(listOf("file:///cards/front2.jpg"), vm.ready.photos)
+    }
+
+    @Test
+    fun `#126 card without a person saves only the company and can be undone`() {
+        val companyOnly = CardRecognizer(
+            TextRecognizer { OcrPage(listOf(OcrBlock(listOf(OcrLine("Nursee Sp. z o.o.", 1f), OcrLine("tel.: +48 510 002 513", 1f))))) },
+            FragmentLanguageDetector(LanguageIdentifier { emptyList() }),
+        )
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), companyOnly, EntityExtractor(), contacts)
+        assertTrue(vm.ready.draft.isCompanyOnly)
+
+        vm.save()
+
+        assertEquals("Nursee Sp. z o.o.", contacts.companyCards.single().company)
+        assertTrue(contacts.saved.isEmpty())
+        assertEquals(SaveState.SAVED_COMPANY, vm.ready.save)
+
+        vm.undo()
+        assertEquals(3L, (contacts.undone.single() as SavedChange.CompanyCard).companyId)
+        assertEquals(SaveState.IDLE, vm.ready.save)
+    }
+
+    @Test
+    fun `a typed name turns a company card into a contact`() {
+        val companyOnly = CardRecognizer(
+            TextRecognizer { OcrPage(listOf(OcrBlock(listOf(OcrLine("Nursee Sp. z o.o.", 1f))))) },
+            FragmentLanguageDetector(LanguageIdentifier { emptyList() }),
+        )
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), companyOnly, EntityExtractor(), contacts)
+        vm.edit(ContactField.FIRST_NAME, listOf("Anna"))
+        vm.save()
+
+        assertTrue(contacts.companyCards.isEmpty())
+        assertEquals("Anna", contacts.saved.single().first.firstName)
     }
 }

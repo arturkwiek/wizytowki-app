@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import com.wizytowki.R
 import com.wizytowki.data.CompanyDetails
 import com.wizytowki.data.ContactQueries
+import com.wizytowki.ui.preview.CardThumbnails
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -90,6 +93,27 @@ fun CompanyCard(details: CompanyDetails, onOpenContact: (Long) -> Unit) {
             CompanyRow(R.string.field_website, company.website) { QuickActions.open(context, QuickActions.web(company.website)) }
             CompanyRow(R.string.company_address_pl, company.addressPl) { QuickActions.open(context, QuickActions.map(company.addressPl)) }
             CompanyRow(R.string.company_address_en, company.addressEn) { QuickActions.open(context, QuickActions.map(company.addressEn)) }
+            // The company's own phones and e-mails, from a card without a person (#126).
+            company.phones.lines().filter { it.isNotBlank() }.forEach { phone ->
+                CompanyRow(R.string.field_phone, phone) { QuickActions.open(context, QuickActions.call(phone)) }
+            }
+            company.emails.lines().filter { it.isNotBlank() }.forEach { email ->
+                CompanyRow(R.string.field_email, email) { QuickActions.open(context, QuickActions.email(email)) }
+            }
+        }
+    }
+    if (details.cards.isNotEmpty()) {
+        Text(stringResource(R.string.contact_cards, details.cards.size), style = MaterialTheme.typography.titleMedium)
+        details.cards.forEach { card ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CardThumbnails(listOf(card.frontPhotoPath, card.backPhotoPath).filter { it.isNotBlank() }.map { "file://$it" })
+                    Text(
+                        card.scannedAt.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
     }
     Text(stringResource(R.string.company_people, details.people.size), style = MaterialTheme.typography.titleMedium)

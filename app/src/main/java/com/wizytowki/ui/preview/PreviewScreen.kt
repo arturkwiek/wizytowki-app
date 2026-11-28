@@ -72,9 +72,11 @@ fun PreviewScreen(viewModel: PreviewViewModel, onScanNext: () -> Unit) {
                     ContactForm(s.draft, s.card, s.lowConfidence, s.editable, viewModel::edit)
                     CommentSection(s.draft.comment, s.editable, viewModel::editComment, viewModel::addDictation)
                     MeetingSection(s.event, s.location, s.editable, viewModel::editEvent, viewModel::setLocation)
-                    SaveSection(s.save, viewModel::save, viewModel::undo)
+                    SaveSection(s.save, s.draft.isCompanyOnly, viewModel::save, viewModel::undo)
                     // Next card only once this one is stored (owner's request, #98).
-                    if (s.save in setOf(SaveState.SAVED, SaveState.UPDATED, SaveState.UNDO_FAILED)) ScanNextButton(onScanNext)
+                    if (s.save in setOf(SaveState.SAVED, SaveState.SAVED_COMPANY, SaveState.UPDATED, SaveState.UNDO_FAILED)) {
+                        ScanNextButton(onScanNext)
+                    }
                 }
                 SideText(R.string.preview_side_front, s.ocr.front)
                 s.ocr.back?.let { SideText(R.string.preview_side_back, it) }
@@ -84,10 +86,10 @@ fun PreviewScreen(viewModel: PreviewViewModel, onScanNext: () -> Unit) {
 }
 
 @Composable
-private fun SaveSection(save: SaveState, onSave: () -> Unit, onUndo: () -> Unit) {
+private fun SaveSection(save: SaveState, companyOnly: Boolean, onSave: () -> Unit, onUndo: () -> Unit) {
     when (save) {
         // Saved at once, with "Undo" instead of a confirmation dialog (UI-02, #25).
-        SaveState.SAVED, SaveState.UPDATED, SaveState.UNDO_FAILED -> Row(
+        SaveState.SAVED, SaveState.SAVED_COMPANY, SaveState.UPDATED, SaveState.UNDO_FAILED -> Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
@@ -96,6 +98,7 @@ private fun SaveSection(save: SaveState, onSave: () -> Unit, onUndo: () -> Unit)
                 stringResource(
                     when (save) {
                         SaveState.SAVED -> R.string.saved_successfully
+                        SaveState.SAVED_COMPANY -> R.string.preview_company_saved
                         SaveState.UPDATED -> R.string.duplicate_updated
                         else -> R.string.preview_undo_failed
                     },
@@ -111,8 +114,10 @@ private fun SaveSection(save: SaveState, onSave: () -> Unit, onUndo: () -> Unit)
             if (save == SaveState.FAILED) {
                 Text(stringResource(R.string.preview_save_failed), color = MaterialTheme.colorScheme.error)
             }
+            // A card without a person is saved as the company only (#126); add a name to save a contact.
+            if (companyOnly) Text(stringResource(R.string.preview_company_only), style = MaterialTheme.typography.bodyMedium)
             Button(onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(stringResource(R.string.action_save))
+                Text(stringResource(if (companyOnly) R.string.preview_save_company else R.string.action_save))
             }
         }
     }

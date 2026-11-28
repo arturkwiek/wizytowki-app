@@ -67,6 +67,20 @@ sealed interface SavedChange {
         /** Existing company the person moved to, as it was before its empty fields were filled in. */
         val linkedCompanyBefore: CompanyEntity? = null,
     ) : SavedChange
+
+    /**
+     * A card of a company without a person (#126): the company created for it ([createdCompany]) or
+     * the existing one as it was before ([companyBefore]).
+     */
+    data class CompanyCard(
+        val companyId: Long,
+        override val cardId: Long,
+        override val cardPhotos: List<String>,
+        val createdCompany: Boolean,
+        val companyBefore: CompanyEntity?,
+    ) : SavedChange {
+        override val personId: Long get() = 0
+    }
 }
 
 /** Editable fields of a company (#115); the e-mail domain follows from the people's addresses. */
@@ -127,6 +141,12 @@ interface ContactRepository {
 
     /** A contact typed in by hand, without a card (#118); returns the new person's id. */
     suspend fun addContact(contact: ContactDraft): Long
+
+    /**
+     * A card with a company and no person (#126): the company is found or created, gets the card's
+     * phones, e-mails and missing data, and keeps the card.
+     */
+    suspend fun saveCompanyCard(contact: ContactDraft, scan: ScanRecord): SavedChange
 }
 
 /** Card photos kept for good: moved out of the scan draft, which is deleted after saving. */
@@ -265,6 +285,24 @@ class RoomContactRepository @Inject constructor(
         }
     }
 
+    override suspend fun saveCompanyCard(contact: ContactDraft, scan: ScanRecord): SavedChange {
+        val card = keepPhotos(scan)
+        val now = LocalDateTime.now()
+        return db.withTransaction {
+            val link = linkCompany(contact, now)
+            val company = db.companyDao().getCompanyById(link.id).first() ?: error("Company ${link.id} missing")
+            db.companyDao().update(
+                company.copy(
+                    phones = (company.phones.splitLines() + contact.phones).joinLines(),
+                    emails = (company.emails.splitLines() + contact.emails).joinLines(),
+                    updatedAt = now,
+                ),
+            )
+            val cardId = db.businessCardDao().insert(card.copy(personId = 0, companyId = link.id, scannedAt = now))
+            SavedChange.CompanyCard(link.id, cardId, card.photos(), link.created, link.before)
+        }
+    }
+
     override suspend fun addContact(contact: ContactDraft): Long {
         val now = LocalDateTime.now()
         return db.withTransaction {
@@ -356,6 +394,11 @@ class RoomContactRepository @Inject constructor(
         db.withTransaction {
             val jobs = db.employmentHistoryDao()
             when (change) {
+                is SavedChange.CompanyCard -> {
+                    db.businessCardDao().delete(change.cardId)
+                    if (change.createdCompany) db.companyDao().delete(change.companyId)
+                    change.companyBefore?.let { db.companyDao().update(it) }
+                }
                 is SavedChange.Created -> {
                     db.businessCardDao().getCardsByPerson(change.personId).first().forEach { db.businessCardDao().delete(it.id) }
                     jobs.getHistoryByPerson(change.personId).first().forEach { jobs.delete(it.id) }

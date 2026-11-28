@@ -30,6 +30,9 @@ data class CompanyEntity(
     val addressEn: String = "",
     val descriptionPl: String = "",
     val descriptionEn: String = "",
+    /** The company's own phones and e-mails, one per line, from a card without a person (#126, schema 2). */
+    val phones: String = "",
+    val emails: String = "",
     val createdAt: LocalDateTime = LocalDateTime.now(),
     val updatedAt: LocalDateTime = LocalDateTime.now()
 )
@@ -57,5 +60,7 @@ data class BusinessCardEntity(
     val rawOcrText: String = "",
     val scannedAt: LocalDateTime = LocalDateTime.now(),
     val location: String = "",
-    val event: String = ""
+    val event: String = "",
+    /** A card of the company itself, without a person (#126, schema 2); then [personId] is 0. */
+    val companyId: Long? = null
 )

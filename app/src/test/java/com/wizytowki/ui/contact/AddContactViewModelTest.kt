@@ -43,6 +43,7 @@ class AddContactViewModelTest {
             added += contact
             return 42
         }
+        override suspend fun saveCompanyCard(contact: ContactDraft, scan: ScanRecord): SavedChange = error("unused")
     }
 
     @Before

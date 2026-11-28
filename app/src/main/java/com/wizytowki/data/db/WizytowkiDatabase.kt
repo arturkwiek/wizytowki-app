@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.TypeConverter
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.wizytowki.data.db.entities.CompanyEntity
 import com.wizytowki.data.db.entities.EmploymentHistoryEntity
 import com.wizytowki.data.db.entities.PersonEntity
@@ -18,6 +20,18 @@ import net.sqlcipher.database.SupportFactory
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
+/**
+ * Schema 2 (#126): company cards without a person – the company keeps its own phones and e-mails,
+ * and a card can belong to a company. Only columns are added, so existing data stays as it is.
+ */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `companies` ADD COLUMN `phones` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `companies` ADD COLUMN `emails` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `business_cards` ADD COLUMN `companyId` INTEGER")
+    }
+}
+
 @Database(
     entities = [
         PersonEntity::class,
@@ -25,7 +39,7 @@ import java.time.format.DateTimeFormatter
         EmploymentHistoryEntity::class,
         BusinessCardEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -50,6 +64,7 @@ abstract class WizytowkiDatabase : RoomDatabase() {
                     "wizytowki.db"
                 )
                     .openHelperFactory(factory)
+                    .addMigrations(MIGRATION_1_2)
                     .build()
                 instance = db
                 db

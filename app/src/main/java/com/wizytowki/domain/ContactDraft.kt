@@ -31,6 +31,10 @@ data class ContactDraft(
         get() = listOf(company, nip, addressPl, addressEn, positionPl, positionEn, departmentPl, departmentEn)
             .any { it.isNotBlank() }
 
+    /** A card of a company with no person on it (#126): no name, but a company name or NIP. */
+    val isCompanyOnly: Boolean
+        get() = firstName.isBlank() && lastName.isBlank() && (company.isNotBlank() || nip.isNotBlank())
+
     /** Trimmed values without empty list entries, as saved after editing (WF-20). */
     fun cleaned(): ContactDraft = copy(
         firstName = firstName.trim(),
