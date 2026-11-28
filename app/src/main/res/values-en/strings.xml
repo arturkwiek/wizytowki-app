@@ -24,9 +24,8 @@
     <string name="scan_error">Scanning error</string>
 
     <!-- Preview screen -->
-    <string name="preview_title">Review data</string>
     <string name="preview_edit_field">Edit field</string>
-    <string name="preview_low_confidence">Low confidence</string>
+    <string name="preview_low_confidence">Check</string>
     <string name="preview_add_comment">Add comment</string>
     <string name="preview_language_pl">Polski</string>
     <string name="preview_language_en">English</string>
@@ -36,7 +35,6 @@
     <string name="preview_ocr_time">Analysis: %1$d ms</string>
     <string name="preview_side_front">Front</string>
     <string name="preview_side_back">Back</string>
-    <string name="preview_found_data">Recognized data</string>
     <string name="preview_no_text">No text found.</string>
     <string name="preview_scan_next">Scan next card</string>
     <string name="preview_save_failed">Could not save the contact. Try again.</string>
@@ -45,6 +43,11 @@
     <string name="preview_company_only">There is no person on this card – only the company will be saved. Type a name to save a contact.</string>
     <string name="preview_save_company">Save company</string>
     <string name="preview_company_saved">Company saved</string>
+    <string name="preview_new_contact">New contact</string>
+    <string name="preview_section_person">Person</string>
+    <string name="preview_section_company">Company and contact</string>
+    <string name="preview_save_contact">Save contact</string>
+    <string name="preview_languages">Detected languages: %1$s</string>
     <string name="preview_dictate">Dictate comment</string>
     <string name="preview_dictation_language">Dictation language:</string>
     <string name="preview_dictation_unavailable">Dictation is not available on this phone. Type the comment instead.</string>

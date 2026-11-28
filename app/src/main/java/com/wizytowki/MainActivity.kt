@@ -132,6 +132,8 @@ fun WizytowkiNavigation() {
                 onScanNext = {
                     navController.navigate(Routes.scan()) { popUpTo(Routes.HOME) }
                 },
+                // "X" in the top bar: the same as the system Back.
+                onCancel = { navController.popBackStack() },
             )
         }
         // Duplicates are compared on the preview screen (#98); manual merging of saved records is #32.

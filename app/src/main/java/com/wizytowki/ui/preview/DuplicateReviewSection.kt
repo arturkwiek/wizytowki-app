@@ -114,7 +114,17 @@ private fun FieldDiff.values(choice: Choice) = when (choice) {
 
 @Composable
 internal fun fieldLabel(field: ContactField): String {
-    val name = stringResource(
+    val name = fieldName(field)
+    return when {
+        field.name.endsWith("_PL") -> "$name · PL"
+        field.name.endsWith("_EN") -> "$name · EN"
+        else -> name
+    }
+}
+
+/** Name of the field without the language; the preview form shows the language in a switch. */
+@Composable
+internal fun fieldName(field: ContactField): String = stringResource(
         when (field) {
             ContactField.FIRST_NAME -> R.string.field_first_name
             ContactField.LAST_NAME -> R.string.field_last_name
@@ -129,12 +139,6 @@ internal fun fieldLabel(field: ContactField): String {
             ContactField.NIP -> R.string.field_nip
         },
     )
-    return when {
-        field.name.endsWith("_PL") -> "$name · PL"
-        field.name.endsWith("_EN") -> "$name · EN"
-        else -> name
-    }
-}
 
 @StringRes
 private fun MatchReason.label() = when (this) {
