@@ -40,7 +40,7 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         BusinessCardEntity::class
     ],
     version = 2,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class WizytowkiDatabase : RoomDatabase() {

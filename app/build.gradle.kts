@@ -73,7 +73,14 @@ android {
         // Accuracy scoring (#19) is shared by JVM tests and the on-device OCR accuracy test.
         getByName("test").java.srcDir("src/sharedTest/java")
         getByName("androidTest").java.srcDir("src/sharedTest/java")
+        // Saved Room schemas (exportSchema = true) for migration tests on real schemas.
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }
+}
+
+// Room writes each database version's schema to app/schemas (kept in git).
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 /**
@@ -169,6 +176,7 @@ dependencies {
 
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+    androidTestImplementation("androidx.room:room-testing:2.6.1")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.02.02"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-tooling")
