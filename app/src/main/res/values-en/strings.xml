@@ -41,6 +41,7 @@
     <string name="preview_add_value">Add: %1$s</string>
     <string name="preview_undo_failed">Could not undo the save</string>
     <string name="preview_company_only">There is no person on this card – only the company will be saved. Type a name to save a contact.</string>
+    <string name="preview_company_name_hint">Type the company name</string>
     <string name="preview_save_company">Save company</string>
     <string name="preview_company_saved">Company saved</string>
     <string name="preview_new_contact">New contact</string>

@@ -27,6 +27,14 @@ data class ContactDraft(
     val comment: String = "",
 ) {
     /** Anything belonging to the company record: name, NIP, address or position there. */
+    /** A company is saved only with its name (schema 4, #144): never a company without a name. */
+    val hasCompanyName: Boolean
+        get() = company.isNotBlank()
+
+    /** Position or department: kept as a job even without a company name (#144). */
+    val hasJobData: Boolean
+        get() = listOf(positionPl, positionEn, departmentPl, departmentEn).any { it.isNotBlank() }
+
     val hasCompanyData: Boolean
         get() = listOf(company, nip, addressPl, addressEn, positionPl, positionEn, departmentPl, departmentEn)
             .any { it.isNotBlank() }

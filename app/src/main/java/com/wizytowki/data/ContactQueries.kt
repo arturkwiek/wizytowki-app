@@ -32,7 +32,8 @@ data class CompanySummary(val companyId: Long, val name: String, val nip: String
 
 /** One job in the person's history (WF-34): company, position and dates; [dateTo] null while current. */
 data class JobHistoryItem(
-    val companyId: Long,
+    /** Null: a position without a company (#144). */
+    val companyId: Long?,
     val company: String,
     val position: String,
     val department: String,
@@ -51,7 +52,12 @@ data class ContactDetails(
     val contact: ContactDraft,
     val cards: List<BusinessCardEntity>,
     val jobs: List<JobHistoryItem> = emptyList(),
-)
+    /** Names of the events of [cards], by event id (WF-36). */
+    val events: Map<Long, String> = emptyMap(),
+) {
+    /** The event name of one of [cards], or "". */
+    fun eventOf(card: BusinessCardEntity): String = card.eventId?.let { events[it] }.orEmpty()
+}
 
 /**
  * Everything the company card shows (REQUIREMENTS 8a, screen 8): the company, its people and the
@@ -129,7 +135,8 @@ class RoomContactQueries @Inject constructor(private val db: WizytowkiDatabase) 
         db.companyDao().getAllCompanies(),
         db.employmentHistoryDao().getHistoryByPerson(personId),
         db.businessCardDao().getCardsByPerson(personId),
-    ) { person, companies, jobs, cards ->
+        db.eventDao().getAllEvents(),
+    ) { person, companies, jobs, cards, events ->
         person ?: return@combine null
         val company = person.currentCompanyId?.let { id -> companies.firstOrNull { it.id == id } }
         val job = jobs.firstOrNull { it.isCurrent }
@@ -139,7 +146,7 @@ class RoomContactQueries @Inject constructor(private val db: WizytowkiDatabase) 
             .map {
                 JobHistoryItem(
                     companyId = it.companyId,
-                    company = names[it.companyId].orEmpty(),
+                    company = it.companyId?.let { id -> names[id] }.orEmpty(),
                     position = it.positionPl.ifBlank { it.positionEn },
                     department = it.departmentPl.ifBlank { it.departmentEn },
                     dateFrom = it.dateFrom,
@@ -147,7 +154,15 @@ class RoomContactQueries @Inject constructor(private val db: WizytowkiDatabase) 
                     current = it.isCurrent,
                 )
             }
-        ContactDetails(person.id, company?.id, contactOf(person, company, job).copy(comment = person.comment), cards, history)
+        val cardEvents = cards.mapNotNull { it.eventId }.toSet()
+        ContactDetails(
+            person.id,
+            company?.id,
+            contactOf(person, company, job).copy(comment = person.comment),
+            cards,
+            history,
+            events.filter { it.id in cardEvents }.associate { it.id to it.name },
+        )
     }
 
     override fun company(companyId: Long): Flow<CompanyDetails?> = combine(

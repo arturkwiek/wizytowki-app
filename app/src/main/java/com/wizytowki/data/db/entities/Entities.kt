@@ -42,7 +42,8 @@ data class CompanyEntity(
 data class EmploymentHistoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val personId: Long,
-    val companyId: Long,
+    /** Null: a position without a company name on the card (schema 4) – no company without a name. */
+    val companyId: Long?,
     val positionPl: String = "",
     val positionEn: String = "",
     val departmentPl: String = "",
@@ -61,8 +62,6 @@ data class BusinessCardEntity(
     val rawOcrText: String = "",
     val scannedAt: LocalDateTime = LocalDateTime.now(),
     val location: String = "",
-    /** Former free-text event; kept until the owner confirms the migration to [eventId] (WF-36). */
-    val event: String = "",
     /** A card of the company itself, without a person (#126, schema 2); then [personId] is 0. */
     val companyId: Long? = null,
     /** The event where the card was scanned (WF-36, schema 3). */

@@ -272,6 +272,20 @@ class PreviewViewModelTest {
     }
 
     @Test
+    fun `#144 a position without a company name or domain marks the empty company field`() {
+        val noCompany = CardRecognizer(
+            TextRecognizer { OcrPage(listOf(OcrBlock(listOf(OcrLine("Jan Kowalski", 1f), OcrLine("Prezes Zarządu", 1f))))) },
+            FragmentLanguageDetector(LanguageIdentifier { emptyList() }),
+        )
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), noCompany, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
+
+        assertEquals("", vm.ready.draft.company)
+        assertTrue(ContactField.COMPANY in vm.ready.lowConfidence)
+        vm.save()
+        assertEquals("", contacts.saved.single().first.company)
+    }
+
+    @Test
     fun `WF-37 a scan in event mode goes to the active event`() {
         active.start(7)
         val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
