@@ -21,12 +21,12 @@ fun buildTime(): String = LocalDateTime.now().format(DateTimeFormatter.ofPattern
 
 android {
     namespace = "com.wizytowki"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.wizytowki"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
 

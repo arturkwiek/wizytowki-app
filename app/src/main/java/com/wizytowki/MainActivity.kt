@@ -50,18 +50,24 @@ import com.wizytowki.ui.settings.SettingsScreen
 import com.wizytowki.ui.event.ChooseEventScreen
 import com.wizytowki.ui.event.EventDetailScreen
 import com.wizytowki.ui.event.EventDetailViewModel
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // targetSdk 36 always draws edge to edge (#143): the bars are transparent over the theme's
+        // background and the content keeps clear of them and of the keyboard (safe drawing insets).
+        enableEdgeToEdge()
         setContent {
             WizytowkiAppTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    WizytowkiNavigation()
+                    Box(Modifier.fillMaxSize().safeDrawingPadding()) { WizytowkiNavigation() }
                 }
             }
         }
