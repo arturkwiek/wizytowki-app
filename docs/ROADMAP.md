@@ -49,12 +49,11 @@ Kryterium: od zdjęcia do zapisu < 30 s.
 - Ręczne scalanie i rozdzielanie rekordów
 Kryterium: wizytówka po zmianie pracy aktualizuje rekord z zachowaniem historii.
 
-## Etap 4a. Wydarzenia i tagi (poza kolejnością, decyzja właściciela 2026-11-28)
-Każdy punkt osobnym PR-em, kolejny po akceptacji właściciela.
+## Etap 4a. Wydarzenia (poza kolejnością, decyzja właściciela 2026-11-28)
+Każdy punkt osobnym PR-em, kolejny po akceptacji właściciela. Tagi przeniesione do etapu 6 (decyzja właściciela 2026-11-29).
 - Wydarzenie jako encja (nazwa, data od/do, miejsce), `eventId` w wizytówce; migracja bazy 2→3 zamienia teksty wydarzeń na wydarzenia (WF-36); `exportSchema = true` i testy migracji na zapisanych schematach
 - Tryb „Jestem na wydarzeniu”: pasek na ekranie głównym, automatyczne przypisanie skanów, zmiana przypisania w podglądzie (WF-37)
 - Zakładka „Wydarzenia” w „Kontakty i firmy”: lista z liczbą osób, ekran wydarzenia z eksportem tej grupy (WF-38)
-- Tagi na osobach z podpowiedziami i filtrem listy (WF-39, WF-40)
 Kryterium: skany z targów trafiają do jednego wydarzenia bez wpisywania nazwy, grupę da się wyeksportować; istniejące dane przechodzą migrację bez strat.
 
 ## Etap 5. Dopracowanie i wydanie 1.0
@@ -66,4 +65,16 @@ Kryterium: skany z targów trafiają do jednego wydarzenia bez wpisywania nazwy,
 - Testy na kilku telefonach
 - Beta zamknięta w Google Play
 - Karta w sklepie
+- Test czasu OCR z rozgrzewką modeli przed pomiarem (#138)
+- targetSdk 36
+- Migracja schematu: firma w historii zatrudnienia opcjonalna (stanowisko bez pustej firmy), usunięcie starego pola tekstowego `event`
+- Podpis wydania: klucz właściciela, ścieżka i hasła tylko w `~/.gradle/gradle.properties` (opis w SETUP.md), Play App Signing; AAB z minify
+- Szyfrowana kopia zapasowa całej bazy ze zdjęciami, z przywracaniem: hasło (AES-256-GCM, klucz z PBKDF2), wersja formatu i schematu w nagłówku (migracja starszej kopii), automatyczna kopia obecnej bazy przed przywróceniem, weryfikacja hasła i integralności przed usunięciem czegokolwiek, ostrzeżenie, że zapomnianego hasła nie da się odzyskać; test na emulatorze: zapis → wyczyszczenie → przywrócenie → porównanie z oryginałem, ze zdjęciami
+- Deklaracje „Bezpieczeństwo danych” w Google Play: diagnostyka ML Kit, dyktowanie, lokalizacja
+- Pomiar dokładności OCR na 20 nowych kartach (#19) przed wydaniem
+- Zamknięty test: min. 12 testerów przez 14 dni
+- Test pełnego skanu w trybie samolotowym
 Kryterium: 1.0 w Google Play bez krytycznych błędów.
+
+## Etap 6 i dalej (po 1.0)
+- Tagi na osobach z podpowiedziami i filtrem listy (WF-39, WF-40)
