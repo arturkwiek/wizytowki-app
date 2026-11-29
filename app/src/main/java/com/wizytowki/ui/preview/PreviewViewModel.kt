@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import com.wizytowki.data.EventModeGuard
 import kotlinx.coroutines.flow.first
+import com.wizytowki.domain.CompanyNameSuggestion
 
 sealed interface PreviewUiState {
     data object Analyzing : PreviewUiState
@@ -57,6 +58,8 @@ sealed interface PreviewUiState {
         val photos: List<String> = emptyList(),
         /** Event where the card was scanned (WF-36, WF-37): the active event at first, then the user's choice. */
         val eventId: Long? = null,
+        /** Fields filled in by the app, to be checked by the user (#135: company name from a domain). */
+        val suggested: Set<ContactField> = emptySet(),
         /** [eventId] came from the mode "Jestem na wydarzeniu", not from the user's choice in the preview. */
         val eventFromMode: Boolean = false,
         /** Approximate place of the scan, "lat, lon" (WF-24), optional. */
@@ -65,7 +68,7 @@ sealed interface PreviewUiState {
         /** Fields whose recognized value is uncertain (WF-22); an edited value is no longer marked. */
         val lowConfidence: Set<ContactField>
             get() = ContactField.entries.filterTo(mutableSetOf()) { field ->
-                ContactComparison.values(draft, field).any { value ->
+                field in suggested || ContactComparison.values(draft, field).any { value ->
                     card.all(field.type).any { it.lowConfidence && it.value == value }
                 }
             }
@@ -144,7 +147,7 @@ class PreviewViewModel @Inject constructor(
     fun edit(field: ContactField, values: List<String>) {
         val ready = _state.value as? PreviewUiState.Ready ?: return
         if (!ready.editable || ready.review != null) return
-        _state.value = ready.copy(draft = with(ContactComparison) { ready.draft.with(field, values) })
+        _state.value = ready.copy(draft = with(ContactComparison) { ready.draft.with(field, values) }, suggested = ready.suggested - field)
     }
 
     /** Another event for this scan, or none (WF-37); the mode "Jestem na wydarzeniu" stays as it is. */
@@ -263,6 +266,12 @@ class PreviewViewModel @Inject constructor(
         }
     }
 
+    /** No company name on the card: the domain is proposed, marked "Sprawdź" (#135). */
+    private fun PreviewUiState.Ready.withSuggestedCompany(): PreviewUiState.Ready {
+        val name = CompanyNameSuggestion.suggest(draft) ?: return this
+        return copy(draft = draft.copy(company = name), suggested = suggested + ContactField.COMPANY)
+    }
+
     private suspend fun isGone(eventId: Long) = eventQueries.event(eventId).first() == null
 
     private fun analyze() {
@@ -285,7 +294,7 @@ class PreviewViewModel @Inject constructor(
                     // Mode "Jestem na wydarzeniu": every scan goes to the active event (WF-37).
                     eventId = activeEvent.activeEventId.value,
                     eventFromMode = activeEvent.activeEventId.value != null,
-                )
+                ).withSuggestedCompany()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
