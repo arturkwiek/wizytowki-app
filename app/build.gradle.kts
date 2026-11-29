@@ -152,7 +152,11 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
 
     // SQLCipher for encryption
-    implementation("net.zetetic:android-database-sqlcipher:4.5.4")
+    // SQLCipher (#147): the successor of android-database-sqlcipher, with 16 KB aligned native
+    // libraries (Google Play, targetSdk 35+); the same SQLCipher 4 database format. 4.12.0 is the
+    // newest that needs no Kotlin 2.2 (later ones bring kotlin-stdlib 2.2, too new for Kotlin 1.9).
+    implementation("net.zetetic:sqlcipher-android:4.12.0@aar")
+    implementation("androidx.sqlite:sqlite:2.4.0")
 
     // Coroutines & Flow
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
