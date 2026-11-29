@@ -27,8 +27,22 @@ object ContactExport {
         }
 
     /** Suggested file name, e.g. "wizytowki-2026-11-14.vcf". */
-    fun fileName(format: ExportFormat, date: LocalDateTime = LocalDateTime.now()) =
-        "wizytowki-${date.format(DateTimeFormatter.ISO_LOCAL_DATE)}.${format.extension}"
+    /** "wizytowki-2026-11-13.vcf"; with a [label] (an event, WF-38) "wizytowki-targi-infosystem-2026-11-13.vcf". */
+    fun fileName(format: ExportFormat, date: LocalDateTime = LocalDateTime.now(), label: String = ""): String {
+        val slug = slug(label)
+        val middle = if (slug.isEmpty()) "" else "$slug-"
+        return "wizytowki-$middle${date.format(DateTimeFormatter.ISO_LOCAL_DATE)}.${format.extension}"
+    }
+
+    /** Letters and digits without Polish marks, joined by "-": "Targi Łódź 2026!" → "targi-lodz-2026". */
+    fun slug(text: String): String =
+        java.text.Normalizer.normalize(text.replace('ł', 'l').replace('Ł', 'L'), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .lowercase()
+            .replace(Regex("[^a-z0-9]+"), "-")
+            .trim('-')
+            .take(40)
+            .trim('-')
 
     // --- vCard 3.0 (RFC 2426) --------------------------------------------------------------
 

@@ -149,6 +149,16 @@
     <string name="browse_search">Search people, companies, phones…</string>
     <string name="browse_people">People · %1$d</string>
     <string name="browse_companies">Companies · %1$d</string>
+    <string name="browse_events">Events · %1$d</string>
+    <string name="browse_no_events">No events. Create one on the home screen: “I\'m at an event”.</string>
+    <plurals name="event_people">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <string name="event_people_header">People met at the event</string>
+    <string name="event_no_people">Nobody scanned here yet.</string>
+    <string name="event_export_group">Export this group</string>
+    <string name="event_export_info">Only the people of this event: vCard, CSV or JSON.</string>
     <string name="browse_empty">Nothing found.</string>
     <string name="browse_company_people">People: %1$d</string>
     <string name="browse_scan">Scan</string>

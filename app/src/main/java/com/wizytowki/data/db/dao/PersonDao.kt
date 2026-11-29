@@ -32,6 +32,10 @@ interface PersonDao {
     @Query("SELECT * FROM persons ORDER BY createdAt DESC, id DESC LIMIT :limit")
     fun newestPersons(limit: Int): Flow<List<PersonEntity>>
 
+    /** People with a card scanned at the event (WF-38). */
+    @Query("SELECT * FROM persons WHERE id IN (SELECT personId FROM business_cards WHERE eventId = :eventId) ORDER BY lastName, firstName")
+    fun personsAtEvent(eventId: Long): Flow<List<PersonEntity>>
+
     @Query("SELECT * FROM persons WHERE currentCompanyId = :companyId ORDER BY lastName, firstName")
     fun personsOfCompany(companyId: Long): Flow<List<PersonEntity>>
 

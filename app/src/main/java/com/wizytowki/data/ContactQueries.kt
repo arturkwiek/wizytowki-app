@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.LocalDateTime
 import javax.inject.Inject
+import kotlinx.coroutines.flow.flowOf
 
 /** One row of a contact list: who, where and as what. */
 data class ContactSummary(
@@ -69,6 +70,9 @@ interface ContactQueries {
     /** Newest by the date of adding, for "Ostatnio dodane" on the home screen. */
     fun newestContacts(limit: Int = 20): Flow<List<ContactSummary>> = recentContacts(limit)
 
+    /** People met at the event (WF-38), alphabetically. */
+    fun contactsAtEvent(eventId: Long): Flow<List<ContactSummary>> = flowOf(emptyList())
+
     /** Everyone, alphabetically by last name (REQUIREMENTS 8a, screen 1: the database of people). */
     fun allContacts(): Flow<List<ContactSummary>>
 
@@ -85,6 +89,8 @@ class RoomContactQueries @Inject constructor(private val db: WizytowkiDatabase) 
     override fun recentContacts(limit: Int): Flow<List<ContactSummary>> = summaries(db.personDao().recentPersons(limit))
 
     override fun newestContacts(limit: Int): Flow<List<ContactSummary>> = summaries(db.personDao().newestPersons(limit))
+
+    override fun contactsAtEvent(eventId: Long): Flow<List<ContactSummary>> = summaries(db.personDao().personsAtEvent(eventId))
 
     override fun allContacts(): Flow<List<ContactSummary>> = summaries(db.personDao().getAllPersons())
 

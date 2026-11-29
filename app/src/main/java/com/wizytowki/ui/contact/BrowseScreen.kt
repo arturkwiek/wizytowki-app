@@ -69,8 +69,12 @@ import java.text.Collator
 import java.util.Locale
 import javax.inject.Inject
 import com.wizytowki.ui.theme.BrandBlue
+import androidx.compose.material.icons.outlined.Event
+import com.wizytowki.data.EventQueries
+import com.wizytowki.data.EventSummary
+import com.wizytowki.ui.event.eventPeopleLine
 
-enum class BrowseTab { PEOPLE, COMPANIES }
+enum class BrowseTab { PEOPLE, COMPANIES, EVENTS }
 
 /** What the browse screen shows: the chosen tab, filtered by the search text. */
 data class BrowseState(
@@ -78,6 +82,8 @@ data class BrowseState(
     val query: String = "",
     val people: List<ContactSummary> = emptyList(),
     val companies: List<CompanySummary> = emptyList(),
+    /** Events with the number of people met there (WF-38), newest first. */
+    val events: List<EventSummary> = emptyList(),
 )
 
 /**
@@ -86,12 +92,22 @@ data class BrowseState(
  * and Polish letters.
  */
 @HiltViewModel
-class BrowseViewModel @Inject constructor(queries: ContactQueries, private val savedState: SavedStateHandle) : ViewModel() {
+class BrowseViewModel @Inject constructor(
+    queries: ContactQueries,
+    events: EventQueries,
+    private val savedState: SavedStateHandle,
+) : ViewModel() {
     private val tab = MutableStateFlow(savedState.get<String>(KEY_TAB)?.let(BrowseTab::valueOf) ?: BrowseTab.PEOPLE)
     private val query = MutableStateFlow(savedState.get<String>(KEY_QUERY).orEmpty())
     private val collator = Collator.getInstance(Locale("pl", "PL")).apply { strength = Collator.SECONDARY }
 
-    val state: StateFlow<BrowseState> = combine(tab, query, queries.allContacts(), queries.companies()) { tab, query, people, companies ->
+    val state: StateFlow<BrowseState> = combine(
+        tab,
+        query,
+        queries.allContacts(),
+        queries.companies(),
+        events.events(),
+    ) { tab, query, people, companies, events ->
         BrowseState(
             tab = tab,
             query = query,
@@ -99,6 +115,7 @@ class BrowseViewModel @Inject constructor(queries: ContactQueries, private val s
                 .sortedWith { a, b -> compareNames(a, b) },
             companies = companies.filter { matches(query, listOf(it.name, it.nip)) }
                 .sortedWith { a, b -> collator.compare(a.name, b.name) },
+            events = events.filter { matches(query, listOf(it.name, it.place)) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BrowseState())
 
@@ -143,6 +160,7 @@ fun BrowseScreen(
     viewModel: BrowseViewModel,
     onOpenContact: (Long) -> Unit,
     onOpenCompany: (Long) -> Unit,
+    onOpenEvent: (Long) -> Unit,
     onBack: () -> Unit,
     onScan: () -> Unit,
 ) {
@@ -155,7 +173,7 @@ fun BrowseScreen(
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TopBar(stringResource(R.string.browse_title), onBack)
             SearchPill(state.query, viewModel::search)
-            Segments(state.tab, state.people.size, state.companies.size, viewModel::selectTab)
+            Segments(state.tab, state.people.size, state.companies.size, state.events.size, viewModel::selectTab)
             if (state.tab == BrowseTab.PEOPLE && nameless > 0) {
                 NamelessWarning(nameless, onlyNameless) { onlyNameless = !onlyNameless }
             }
@@ -196,6 +214,11 @@ fun BrowseScreen(
                                 ) { onOpenCompany(company.companyId) }
                             }
                         }
+                    }
+                    // Events with the number of people met there (WF-38).
+                    BrowseTab.EVENTS -> {
+                        if (state.events.isEmpty()) item { Text(stringResource(R.string.browse_no_events)) }
+                        items(state.events, key = { "e-${it.id}" }) { event -> EventRow(event) { onOpenEvent(event.id) } }
                     }
                 }
             }
@@ -256,13 +279,39 @@ private fun SearchPill(query: String, onSearch: (String) -> Unit) {
 }
 
 @Composable
-private fun Segments(tab: BrowseTab, people: Int, companies: Int, onSelect: (BrowseTab) -> Unit) {
+private fun Segments(tab: BrowseTab, people: Int, companies: Int, events: Int, onSelect: (BrowseTab) -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(28.dp)).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Segment(stringResource(R.string.browse_people, people), tab == BrowseTab.PEOPLE, Modifier.weight(1f)) { onSelect(BrowseTab.PEOPLE) }
         Segment(stringResource(R.string.browse_companies, companies), tab == BrowseTab.COMPANIES, Modifier.weight(1f)) { onSelect(BrowseTab.COMPANIES) }
+        Segment(stringResource(R.string.browse_events, events), tab == BrowseTab.EVENTS, Modifier.weight(1.2f)) { onSelect(BrowseTab.EVENTS) }
+    }
+}
+
+/** One event: name, dates, place and how many people were met there (WF-38). */
+@Composable
+private fun EventRow(event: EventSummary, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.Event, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
+        Column(Modifier.weight(1f)) {
+            Text(event.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                eventPeopleLine(event),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -278,6 +327,8 @@ private fun Segment(label: String, selected: Boolean, modifier: Modifier, onClic
     ) {
         Text(
             label,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
             fontWeight = FontWeight.SemiBold,
             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         )

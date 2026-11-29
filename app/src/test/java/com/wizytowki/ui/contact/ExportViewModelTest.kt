@@ -20,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import org.junit.Assert.assertFalse
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExportViewModelTest {
@@ -72,5 +73,17 @@ class ExportViewModelTest {
 
         vm.dismiss()
         assertEquals(ExportState.Idle, vm.state.value)
+    }
+
+    @Test
+    fun `WF-38 only the people of an event are written`() {
+        val vm = ExportViewModel(queries, target)
+
+        vm.export(ExportFormat.VCARD, "content://downloads/2", personIds = setOf(2))
+
+        assertEquals(ExportState.Done(1), vm.state.value)
+        val text = written.single().second
+        assertTrue(text.contains("N:Kowalski;Jan;;;"))
+        assertFalse(text.contains("Wiśniewska"))
     }
 }

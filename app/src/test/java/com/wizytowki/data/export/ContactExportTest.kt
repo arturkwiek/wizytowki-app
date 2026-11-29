@@ -130,5 +130,8 @@ class ContactExportTest {
         assertEquals("wizytowki-2026-11-13.vcf", ContactExport.fileName(ExportFormat.VCARD, scanned))
         assertEquals("wizytowki-2026-11-13.csv", ContactExport.fileName(ExportFormat.CSV, scanned))
         assertEquals("wizytowki-2026-11-13.json", ContactExport.fileName(ExportFormat.JSON, scanned))
+        // WF-38: export of one event's people carries its name, without Polish marks.
+        assertEquals("wizytowki-targi-w-lodzi-2026-2026-11-13.csv", ContactExport.fileName(ExportFormat.CSV, scanned, "Targi w Łodzi 2026!"))
+        assertEquals("zolta-gesla-jazn", ContactExport.slug("  Żółta gęślą jaźń "))
     }
 }

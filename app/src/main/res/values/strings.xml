@@ -155,6 +155,18 @@
     <string name="browse_search">Szukaj osoby, firmy, telefonu…</string>
     <string name="browse_people">Osoby · %1$d</string>
     <string name="browse_companies">Firmy · %1$d</string>
+    <string name="browse_events">Wydarzenia · %1$d</string>
+    <string name="browse_no_events">Brak wydarzeń. Utwórz je na ekranie głównym: „Jestem na wydarzeniu”.</string>
+    <plurals name="event_people">
+        <item quantity="one">%d osoba</item>
+        <item quantity="few">%d osoby</item>
+        <item quantity="many">%d osób</item>
+        <item quantity="other">%d osoby</item>
+    </plurals>
+    <string name="event_people_header">Osoby poznane na wydarzeniu</string>
+    <string name="event_no_people">Nikogo jeszcze tu nie zeskanowano.</string>
+    <string name="event_export_group">Eksportuj tę grupę</string>
+    <string name="event_export_info">Tylko osoby z tego wydarzenia: vCard, CSV albo JSON.</string>
     <string name="browse_empty">Nic nie znaleziono.</string>
     <string name="browse_company_people">Osoby: %1$d</string>
     <string name="browse_scan">Skanuj</string>
