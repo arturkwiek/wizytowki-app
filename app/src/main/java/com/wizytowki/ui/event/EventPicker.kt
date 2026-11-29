@@ -63,6 +63,14 @@ fun eventDetails(event: EventSummary): String {
     return listOf(dates, event.place, scans).filter { it.isNotBlank() }.joinToString(" · ")
 }
 
+/** Dates, place and people met, for the list of events (WF-38). */
+@Composable
+fun eventPeopleLine(event: EventSummary): String {
+    val dates = EventDates.format(event.dateFrom, event.dateTo, currentLocale())
+    val people = pluralStringResource(R.plurals.event_people, event.people, event.people)
+    return listOf(dates, event.place, people).filter { it.isNotBlank() }.joinToString(" · ")
+}
+
 /**
  * Choice of an event (WF-37): an existing one, a new one by name, or – when [allowNone] – none.
  */

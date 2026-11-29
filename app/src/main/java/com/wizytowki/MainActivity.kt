@@ -48,6 +48,8 @@ import com.wizytowki.ui.theme.WizytowkiAppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import com.wizytowki.ui.settings.SettingsScreen
 import com.wizytowki.ui.event.ChooseEventScreen
+import com.wizytowki.ui.event.EventDetailScreen
+import com.wizytowki.ui.event.EventDetailViewModel
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -81,10 +83,12 @@ object Routes {
     const val CONTACT_NEW = "contact_new"
     const val SETTINGS = "settings"
     const val EVENT_CHOOSE = "event_choose"
+    const val EVENT_DETAIL = "event_detail/{id}"
 
     fun scan(resume: Boolean = false) = if (resume) "scan?${ScanViewModel.ARG_RESUME}=true" else "scan"
     fun contactDetail(id: Long) = "contact_detail/$id"
     fun companyDetail(id: Long) = "company_detail/$id"
+    fun eventDetail(id: Long) = "event_detail/$id"
     fun merge(id: Long) = "merge/$id"
     fun contactEdit(id: Long) = "contact_edit/$id"
     fun companyEdit(id: Long) = "company_edit/$id"
@@ -121,8 +125,19 @@ fun WizytowkiNavigation() {
                 viewModel = hiltViewModel(),
                 onOpenContact = { navController.navigate(Routes.contactDetail(it)) },
                 onOpenCompany = { navController.navigate(Routes.companyDetail(it)) },
+                onOpenEvent = { navController.navigate(Routes.eventDetail(it)) },
                 onBack = { navController.popBackStack() },
                 onScan = { navController.navigate(Routes.scan()) },
+            )
+        }
+        composable(
+            Routes.EVENT_DETAIL,
+            arguments = listOf(navArgument(EventDetailViewModel.ARG_ID) { type = NavType.LongType }),
+        ) {
+            EventDetailScreen(
+                viewModel = hiltViewModel(),
+                onOpenContact = { navController.navigate(Routes.contactDetail(it)) },
+                onBack = { navController.popBackStack() },
             )
         }
         composable(

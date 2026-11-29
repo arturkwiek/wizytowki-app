@@ -83,12 +83,13 @@ class ExportViewModel @Inject constructor(
     private val _state = MutableStateFlow<ExportState>(ExportState.Idle)
     val state: StateFlow<ExportState> = _state.asStateFlow()
 
-    fun export(format: ExportFormat, uri: String) {
+    /** All contacts, or only [personIds] (the people of an event, WF-38). */
+    fun export(format: ExportFormat, uri: String, personIds: Set<Long>? = null) {
         if (_state.value == ExportState.Working) return
         _state.value = ExportState.Working
         viewModelScope.launch {
             _state.value = try {
-                val contacts = allDetails()
+                val contacts = allDetails().filter { personIds == null || it.personId in personIds }
                 target.write(uri, ContactExport.write(format, contacts))
                 ExportState.Done(contacts.size)
             } catch (e: CancellationException) {
@@ -113,12 +114,17 @@ class ExportViewModel @Inject constructor(
  * file save dialog, as before.
  */
 @Composable
-fun ExportButton(viewModel: ExportViewModel) {
+fun ExportButton(
+    viewModel: ExportViewModel,
+    personIds: Set<Long>? = null,
+    label: String = "",
+    text: Int = R.string.export_action,
+) {
     val state by viewModel.state.collectAsState()
     var choosing by rememberSaveable { mutableStateOf(false) }
     var format by rememberSaveable { mutableStateOf(ExportFormat.VCARD) }
     val saveFile = rememberLauncherForActivityResult(CreateTypedDocument()) { uri ->
-        uri?.let { viewModel.export(format, it.toString()) }
+        uri?.let { viewModel.export(format, it.toString(), personIds) }
     }
 
     // Icon and words: the arrow alone was not clear (owner's feedback, 2026-11-28).
@@ -129,7 +135,7 @@ fun ExportButton(viewModel: ExportViewModel) {
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
     ) {
         Icon(Icons.Outlined.FileDownload, contentDescription = null, modifier = Modifier.size(20.dp))
-        Text(stringResource(R.string.export_action), modifier = Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
+        Text(stringResource(text), modifier = Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
     }
 
     if (choosing) {
@@ -145,7 +151,7 @@ fun ExportButton(viewModel: ExportViewModel) {
                                     choosing = false
                                     format = option
                                     viewModel.dismiss()
-                                    saveFile.launch(ContactExport.fileName(option) to option.mimeType)
+                                    saveFile.launch(ContactExport.fileName(option, label = label) to option.mimeType)
                                 }
                                 .padding(vertical = 8.dp),
                         ) {

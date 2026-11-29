@@ -140,4 +140,25 @@ class ContactQueriesTest {
         assertEquals("5260250995", queries.company(companyId).first()!!.company.nip)
         assertEquals("ul. Długa 5", queries.contact(jan.personId).first()!!.contact.addressPl)
     }
+
+    /** WF-38: the people met at an event, and how many – a person with two cards counts once. */
+    @Test
+    fun peopleAtAnEvent() = runBlocking {
+        val events = RoomEventQueries(db)
+        val targi = events.create("Targi", null, null)
+        val other = events.create("Meetup", null, null)
+        val jan = repository.saveNew(ContactDraft(firstName = "Jan", lastName = "Kowalski"), scan("t1.jpg").copy(eventId = targi))
+        repository.update(
+            repository.savedContacts().single { it.personId == jan.personId },
+            ContactDraft(firstName = "Jan", lastName = "Kowalski"),
+            scan("t2.jpg").copy(eventId = targi),
+        )
+        repository.saveNew(ContactDraft(firstName = "Anna", lastName = "Nowak"), scan("t3.jpg").copy(eventId = targi))
+        repository.saveNew(ContactDraft(firstName = "Ewa", lastName = "Lis"), scan("t4.jpg").copy(eventId = other))
+
+        assertEquals(listOf("Jan Kowalski", "Anna Nowak"), queries.contactsAtEvent(targi).first().map { it.name })
+        val summary = events.event(targi).first()!!
+        assertEquals(3, summary.cards)
+        assertEquals(2, summary.people)
+    }
 }

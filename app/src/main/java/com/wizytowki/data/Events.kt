@@ -25,6 +25,8 @@ data class EventSummary(
     val dateTo: LocalDate? = null,
     val place: String = "",
     val cards: Int = 0,
+    /** People met there: persons with a card from this event (WF-38). */
+    val people: Int = 0,
 )
 
 /** Events for the screens (WF-36, WF-37). */
@@ -47,7 +49,8 @@ class RoomEventQueries @Inject constructor(private val db: WizytowkiDatabase) : 
         db.businessCardDao().getAllCards(),
     ) { events, cards ->
         val counts = cards.groupingBy { it.eventId }.eachCount()
-        events.map { it.toSummary(counts[it.id] ?: 0) }
+        val people = cards.filter { it.personId != 0L }.groupBy { it.eventId }.mapValues { (_, c) -> c.map { it.personId }.distinct().size }
+        events.map { it.toSummary(counts[it.id] ?: 0, people[it.id] ?: 0) }
     }
 
     override fun event(id: Long): Flow<EventSummary?> = events().map { all -> all.firstOrNull { it.id == id } }
@@ -62,7 +65,7 @@ class RoomEventQueries @Inject constructor(private val db: WizytowkiDatabase) : 
         )
     }
 
-    private fun EventEntity.toSummary(cards: Int) = EventSummary(id, name, dateFrom, dateTo, place, cards)
+    private fun EventEntity.toSummary(cards: Int, people: Int) = EventSummary(id, name, dateFrom, dateTo, place, cards, people)
 }
 
 /**
