@@ -16,7 +16,7 @@ import com.wizytowki.data.db.dao.PersonDao
 import com.wizytowki.data.db.dao.CompanyDao
 import com.wizytowki.data.db.dao.EmploymentHistoryDao
 import com.wizytowki.data.db.dao.BusinessCardDao
-import net.sqlcipher.database.SupportFactory
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import android.content.ContentValues
@@ -150,8 +150,10 @@ abstract class WizytowkiDatabase : RoomDatabase() {
         fun getInstance(context: Context, passphrase: ByteArray): WizytowkiDatabase {
             return instance ?: synchronized(this) {
                 instance?.let { return it }
-                // SupportFactory clears the passphrase array after opening the database.
-                val factory = SupportFactory(passphrase)
+                // sqlcipher-android (#147): the native library is loaded once, before the first database.
+                // The factory gets the same key bytes as the former SupportFactory did.
+                System.loadLibrary("sqlcipher")
+                val factory = SupportOpenHelperFactory(passphrase)
                 val db = Room.databaseBuilder(
                     context.applicationContext,
                     WizytowkiDatabase::class.java,
