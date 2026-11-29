@@ -3,7 +3,6 @@ package com.wizytowki.ui.contact
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,6 +51,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Button
 import com.wizytowki.ui.theme.MainButtonShape
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContract
 
 /** Writes exported text to a file the user picked (#122). Separate from the view model for tests. */
 fun interface ExportTarget {
@@ -115,7 +117,7 @@ fun ExportButton(viewModel: ExportViewModel) {
     val state by viewModel.state.collectAsState()
     var choosing by rememberSaveable { mutableStateOf(false) }
     var format by rememberSaveable { mutableStateOf(ExportFormat.VCARD) }
-    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+    val saveFile = rememberLauncherForActivityResult(CreateTypedDocument()) { uri ->
         uri?.let { viewModel.export(format, it.toString()) }
     }
 
@@ -143,7 +145,7 @@ fun ExportButton(viewModel: ExportViewModel) {
                                     choosing = false
                                     format = option
                                     viewModel.dismiss()
-                                    saveFile.launch(ContactExport.fileName(option))
+                                    saveFile.launch(ContactExport.fileName(option) to option.mimeType)
                                 }
                                 .padding(vertical = 8.dp),
                         ) {
@@ -168,6 +170,22 @@ fun ExportStatus(viewModel: ExportViewModel) {
         ExportState.Failed -> Text(stringResource(R.string.export_failed), color = MaterialTheme.colorScheme.error)
         ExportState.Idle -> Unit
     }
+}
+
+/**
+ * The system's "save as" with the file's own type (#136): with the wildcard type Android did not know the
+ * extension and named a second export "wizytowki-….json (1)" instead of "wizytowki-… (1).json".
+ * Input: file name and MIME type.
+ */
+internal class CreateTypedDocument : ActivityResultContract<Pair<String, String>, Uri?>() {
+    override fun createIntent(context: Context, input: Pair<String, String>): Intent =
+        Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(input.second)
+            .putExtra(Intent.EXTRA_TITLE, input.first)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+        intent?.data?.takeIf { resultCode == Activity.RESULT_OK }
 }
 
 @Composable
