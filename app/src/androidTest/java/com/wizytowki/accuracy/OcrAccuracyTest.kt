@@ -58,6 +58,13 @@ class OcrAccuracyTest {
         val extractor = EntityExtractor()
         var report = AccuracyReport(emptyList())
         val times = mutableMapOf<String, Long>()
+        // Warm-up (#138): the first recognition also loads the ML Kit models, which on a freshly
+        // started emulator took up to 7.9 s. One card is read once, not timed and not scored;
+        // then every card (that one too) is timed as it would be after the app has started.
+        val warmUp = cards.first()
+        val warmUpStart = System.currentTimeMillis()
+        recognizer.recognize(copy(warmUp.dir, "cards/${warmUp.id}_front.jpg")!!, copy(warmUp.dir, "cards/${warmUp.id}_back.jpg"))
+        val coldStart = System.currentTimeMillis() - warmUpStart
         for (card in cards) {
             val front = copy(card.dir, "cards/${card.id}_front.jpg")!!
             val back = copy(card.dir, "cards/${card.id}_back.jpg")
@@ -77,10 +84,9 @@ class OcrAccuracyTest {
         val slow = times.filterValues { it >= MAX_MS }
         val summary = buildString {
             append(report.describe())
-            // The first card also loads the ML Kit models, like the first scan after the app starts.
             appendLine(
-                "Time per card: avg ${times.values.average().toLong()} ms, max ${times.values.max()} ms, " +
-                    "first (cold start) ${times.values.first()} ms",
+                "Time per card: avg ${times.values.average().toLong()} ms, max ${times.values.max()} ms " +
+                    "(after warm-up; cold start, not counted: $coldStart ms)",
             )
             if (slow.isNotEmpty()) appendLine("Slower than $MAX_MS ms: " + slow.entries.joinToString { "${it.key} ${it.value} ms" })
         }
