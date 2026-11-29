@@ -7,9 +7,16 @@ import org.junit.Test
 /** #135: no company without a name – the domain is proposed instead. */
 class CompanyNameSuggestionTest {
     @Test
-    fun `website domain first, then e-mail domain`() {
+    fun `e-mail domain first, then website domain`() {
         assertEquals("visionrd.pl", CompanyNameSuggestion.suggest(ContactDraft(positionEn = "Founder", websites = listOf("https://www.VisionRD.pl/kontakt"))))
         assertEquals("hrp.com.pl", CompanyNameSuggestion.suggest(ContactDraft(positionEn = "Coordinator", emails = listOf("j.k@HRP.com.pl"))))
+        // Different domains: the e-mail wins over a doubtful website line ("ghrpcare.com").
+        assertEquals(
+            "hrp.com.pl",
+            CompanyNameSuggestion.suggest(ContactDraft(positionEn = "Coordinator", emails = listOf("j.k@hrp.com.pl"), websites = listOf("ghrpcare.com"))),
+        )
+        // A public mailbox does not count; the website is used.
+        assertEquals("acme.pl", CompanyNameSuggestion.suggest(ContactDraft(positionPl = "Prezes", emails = listOf("jan@gmail.com"), websites = listOf("acme.pl"))))
     }
 
     @Test
