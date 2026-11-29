@@ -47,25 +47,78 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(CREATE_EVENTS)
         db.execSQL("ALTER TABLE `business_cards` ADD COLUMN `eventId` INTEGER")
-        val cards = mutableListOf<Triple<Long, String, String>>()
-        db.query("SELECT id, event, scannedAt FROM business_cards WHERE trim(event) <> '' ORDER BY scannedAt, id").use { c ->
-            while (c.moveToNext()) cards += Triple(c.getLong(0), c.getString(1), c.getString(2))
+        linkTextEvents(db)
+    }
+}
+
+/**
+ * Cards with an event text but no event get one (WF-36): names differing only in case and spaces
+ * are one event, dated by its cards. Needs the text column `event` (schemas 2 and 3).
+ */
+private fun linkTextEvents(db: SupportSQLiteDatabase) {
+    val cards = mutableListOf<Triple<Long, String, String>>()
+    db.query("SELECT id, event, scannedAt FROM business_cards WHERE eventId IS NULL AND trim(event) <> '' ORDER BY scannedAt, id").use { c ->
+        while (c.moveToNext()) cards += Triple(c.getLong(0), c.getString(1), c.getString(2))
+    }
+    val now = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+    cards.groupBy { EventNames.key(it.second) }.values.forEach { group ->
+        val days = group.mapNotNull { runCatching { LocalDateTime.parse(it.third).toLocalDate() }.getOrNull() }
+        // An event already saved under the same name (case and spaces aside) is reused.
+        var eventId: Long? = null
+        db.query("SELECT id, name FROM events").use { c ->
+            while (c.moveToNext()) if (EventNames.key(c.getString(1)) == EventNames.key(group.first().second)) eventId = c.getLong(0)
         }
-        val now = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
-        cards.groupBy { EventNames.key(it.second) }.values.forEach { group ->
-            val days = group.mapNotNull { runCatching { LocalDateTime.parse(it.third).toLocalDate() }.getOrNull() }
-            val values = ContentValues().apply {
+        val id = eventId ?: db.insert(
+            "events",
+            SQLiteDatabase.CONFLICT_ABORT,
+            ContentValues().apply {
                 put("name", EventNames.clean(group.first().second))
                 put("dateFrom", days.minOrNull()?.toString())
                 put("dateTo", days.maxOrNull()?.toString())
                 put("place", "")
                 put("createdAt", now)
-            }
-            val eventId = db.insert("events", SQLiteDatabase.CONFLICT_ABORT, values)
-            group.forEach { card -> db.execSQL("UPDATE business_cards SET eventId = ? WHERE id = ?", arrayOf<Any>(eventId, card.first)) }
-        }
+            },
+        )
+        group.forEach { card -> db.execSQL("UPDATE business_cards SET eventId = ? WHERE id = ?", arrayOf<Any>(id, card.first)) }
     }
 }
+
+/**
+ * Schema 4 (#144): a job may have no company – a position without a company name no longer
+ * creates a company without a name – and the old free-text event of the cards is gone (after
+ * schema 3 every event text has an event; any left over gets one first). SQLite cannot change a
+ * column's NOT NULL or drop a column in every version, so both tables are rebuilt with all rows.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        linkTextEvents(db)
+
+        db.execSQL(CREATE_JOBS_4.replace("`employment_history`", "`employment_history_new`"))
+        db.execSQL(
+            "INSERT INTO `employment_history_new` (id, personId, companyId, positionPl, positionEn, departmentPl, departmentEn, dateFrom, dateTo, isCurrent) " +
+                "SELECT id, personId, companyId, positionPl, positionEn, departmentPl, departmentEn, dateFrom, dateTo, isCurrent FROM `employment_history`",
+        )
+        db.execSQL("DROP TABLE `employment_history`")
+        db.execSQL("ALTER TABLE `employment_history_new` RENAME TO `employment_history`")
+
+        db.execSQL(CREATE_CARDS_4.replace("`business_cards`", "`business_cards_new`"))
+        db.execSQL(
+            "INSERT INTO `business_cards_new` (id, personId, frontPhotoPath, backPhotoPath, rawOcrText, scannedAt, location, companyId, eventId) " +
+                "SELECT id, personId, frontPhotoPath, backPhotoPath, rawOcrText, scannedAt, location, companyId, eventId FROM `business_cards`",
+        )
+        db.execSQL("DROP TABLE `business_cards`")
+        db.execSQL("ALTER TABLE `business_cards_new` RENAME TO `business_cards`")
+    }
+}
+
+/** Tables exactly as Room creates them in schema 4 (app/schemas/.../4.json). */
+private const val CREATE_JOBS_4 = "CREATE TABLE IF NOT EXISTS `employment_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+    "`personId` INTEGER NOT NULL, `companyId` INTEGER, `positionPl` TEXT NOT NULL, `positionEn` TEXT NOT NULL, " +
+    "`departmentPl` TEXT NOT NULL, `departmentEn` TEXT NOT NULL, `dateFrom` TEXT, `dateTo` TEXT, `isCurrent` INTEGER NOT NULL)"
+
+private const val CREATE_CARDS_4 = "CREATE TABLE IF NOT EXISTS `business_cards` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+    "`personId` INTEGER NOT NULL, `frontPhotoPath` TEXT NOT NULL, `backPhotoPath` TEXT NOT NULL, `rawOcrText` TEXT NOT NULL, " +
+    "`scannedAt` TEXT NOT NULL, `location` TEXT NOT NULL, `companyId` INTEGER, `eventId` INTEGER)"
 
 /** The events table exactly as Room creates it in schema 3 (app/schemas/.../3.json). */
 private const val CREATE_EVENTS = "CREATE TABLE IF NOT EXISTS `events` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
@@ -79,7 +132,7 @@ private const val CREATE_EVENTS = "CREATE TABLE IF NOT EXISTS `events` (`id` INT
         BusinessCardEntity::class,
         EventEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -105,7 +158,7 @@ abstract class WizytowkiDatabase : RoomDatabase() {
                     "wizytowki.db"
                 )
                     .openHelperFactory(factory)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                 instance = db
                 db

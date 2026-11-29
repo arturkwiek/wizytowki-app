@@ -266,10 +266,15 @@ class PreviewViewModel @Inject constructor(
         }
     }
 
-    /** No company name on the card: the domain is proposed, marked "Sprawdź" (#135). */
+    /**
+     * No company name on the card: the domain is proposed, marked "Sprawdź" (#135); without a domain
+     * the empty field is marked, asking for the name – saved without it, the position has no
+     * company (#144).
+     */
     private fun PreviewUiState.Ready.withSuggestedCompany(): PreviewUiState.Ready {
-        val name = CompanyNameSuggestion.suggest(draft) ?: return this
-        return copy(draft = draft.copy(company = name), suggested = suggested + ContactField.COMPANY)
+        val name = CompanyNameSuggestion.suggest(draft)
+        if (name != null) return copy(draft = draft.copy(company = name), suggested = suggested + ContactField.COMPANY)
+        return if (draft.company.isBlank() && draft.hasCompanyData) copy(suggested = suggested + ContactField.COMPANY) else this
     }
 
     private suspend fun isGone(eventId: Long) = eventQueries.event(eventId).first() == null

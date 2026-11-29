@@ -132,10 +132,35 @@ class ContactRepositoryTest {
 
     @Test
     fun eventAndPlaceAreStoredWithTheCard() = runBlocking {
-        val id = repository.saveNew(ContactDraft(firstName = "Ola"), ScanRecord(photo("e1.jpg"), null, "", "Targi Infosystem", "52.40640, 16.92520")).personId
+        val eventId = RoomEventQueries(db).create("Targi Infosystem", null, null)
+        val id = repository.saveNew(ContactDraft(firstName = "Ola"), ScanRecord(photo("e1.jpg"), null, "", "52.40640, 16.92520", eventId)).personId
         val card = db.businessCardDao().getCardsByPerson(id).first().single()
-        assertEquals("Targi Infosystem", card.event)
+        assertEquals(eventId, card.eventId)
         assertEquals("52.40640, 16.92520", card.location)
+    }
+
+    /** #144: a position without a company name is kept, and no company without a name is created. */
+    @Test
+    fun positionWithoutCompanyNameCreatesNoCompany() = runBlocking {
+        val change = repository.saveNew(
+            ContactDraft(firstName = "Artur", positionEn = "Founder", websites = listOf("visionrd.pl")),
+            ScanRecord(photo("p1.jpg"), null, ""),
+        )
+        assertTrue(db.companyDao().getAllCompanies().first().isEmpty())
+        val job = db.employmentHistoryDao().getHistoryByPerson(change.personId).first().single()
+        assertNull(job.companyId)
+        assertEquals("Founder", job.positionEn)
+        assertNull(db.personDao().getPersonById(change.personId).first()!!.currentCompanyId)
+
+        // A later card with the same position and still no company: the same job, no new company.
+        val saved = repository.savedContacts().single()
+        repository.update(saved, ContactDraft(firstName = "Artur", positionEn = "Founder & CEO"), ScanRecord(photo("p2.jpg"), null, ""))
+        assertTrue(db.companyDao().getAllCompanies().first().isEmpty())
+        assertEquals(listOf("Founder & CEO"), db.employmentHistoryDao().getHistoryByPerson(change.personId).first().map { it.positionEn })
+
+        // The company name given later: a named company and a new current job.
+        repository.update(repository.savedContacts().single(), ContactDraft(firstName = "Artur", company = "VISION R&D", positionEn = "Founder"), ScanRecord(photo("p3.jpg"), null, ""))
+        assertEquals(listOf("VISION R&D"), db.companyDao().getAllCompanies().first().map { it.name })
     }
 
     @Test
@@ -354,29 +379,15 @@ class ContactRepositoryTest {
         assertTrue(db.companyDao().getAllCompanies().first().isEmpty())
     }
 
-    /** WF-36: the event name of a scan links the card to an event; the same name, written differently, reuses it. */
+    /** WF-36: undo removes the card, never the event – events are created on purpose (WF-37). */
     @Test
-    fun cardsAreLinkedToEventsAndUndoRemovesANewEvent() = runBlocking {
-        val first = repository.saveNew(ContactDraft(firstName = "Jan"), ScanRecord(photo("e1.jpg"), null, "", event = "Targi Infosystem"))
-        val second = repository.saveNew(ContactDraft(firstName = "Anna"), ScanRecord(photo("e2.jpg"), null, "", event = " targi  infosystem"))
-        val events = db.eventDao().getAllEvents().first()
-
-        assertEquals(listOf("Targi Infosystem"), events.map { it.name })
-        val eventId = events.single().id
-        assertEquals(eventId, first.createdEventId)
-        assertNull(second.createdEventId)
-        assertEquals(listOf(eventId, eventId), db.businessCardDao().getAllCards().first().map { it.eventId })
-
-        // The event stays while another card has it.
-        repository.undo(first)
-        assertEquals(1, db.eventDao().getAllEvents().first().size)
-
-        val lone = repository.saveNew(ContactDraft(firstName = "Ewa"), ScanRecord(photo("e3.jpg"), null, "", event = "Meetup"))
-        repository.undo(lone)
+    fun undoKeepsTheEvent() = runBlocking {
+        val eventId = RoomEventQueries(db).create("Targi Infosystem", null, null)
+        val change = repository.saveNew(ContactDraft(firstName = "Jan"), ScanRecord(photo("e1.jpg"), null, "", eventId = eventId))
+        repository.undo(change)
         assertEquals(listOf("Targi Infosystem"), db.eventDao().getAllEvents().first().map { it.name })
 
         val noEvent = repository.saveNew(ContactDraft(firstName = "Ola"), ScanRecord(photo("e4.jpg"), null, ""))
-        assertNull(noEvent.createdEventId)
         assertNull(db.businessCardDao().getCardsByPerson(noEvent.personId).first().single().eventId)
     }
 
@@ -390,7 +401,6 @@ class ContactRepositoryTest {
 
         val change = repository.saveNew(ContactDraft(firstName = "Jan"), ScanRecord(photo("c1.jpg"), null, "", eventId = id))
         repository.saveNew(ContactDraft(firstName = "Ewa"), ScanRecord(photo("c2.jpg"), null, "", eventId = id))
-        assertNull(change.createdEventId)
 
         val summary = events.events().first().single()
         assertEquals("Targi Infosystem", summary.name)

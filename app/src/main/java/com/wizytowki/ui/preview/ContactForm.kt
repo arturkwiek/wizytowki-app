@@ -235,10 +235,13 @@ private fun FormField(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val shape = MaterialTheme.shapes.small
+    // An empty company name to check (#144): ask for it in the field.
+    val hint = if (low && value.isBlank() && field == ContactField.COMPANY) stringResource(R.string.preview_company_name_hint) else null
     TextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
+        placeholder = hint?.let { { Text(it) } },
         enabled = enabled,
         singleLine = field !in MULTILINE,
         supportingText = if (low) { { LowConfidenceNote() } } else null,

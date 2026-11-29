@@ -31,9 +31,8 @@ data class ScanRecord(
     val frontUri: String,
     val backUri: String?,
     val rawText: String,
-    val event: String = "",
     val location: String = "",
-    /** The chosen event (WF-37); when set, [event] is not used. */
+    /** The event of the scan (WF-36, WF-37). */
     val eventId: Long? = null,
 )
 
@@ -46,9 +45,6 @@ sealed interface SavedChange {
     val cardId: Long
     val cardPhotos: List<String>
 
-    /** Event created for this card's event name (WF-36); deleted on undo if no other card has it. */
-    val createdEventId: Long?
-
     /**
      * A new person, with the company created for them ([companyId]) or the existing company they
      * were linked to, as it was before its empty fields were filled in ([linkedCompanyBefore]).
@@ -59,7 +55,6 @@ sealed interface SavedChange {
         override val cardPhotos: List<String>,
         val companyId: Long?,
         val linkedCompanyBefore: CompanyEntity? = null,
-        override val createdEventId: Long? = null,
     ) : SavedChange
 
     /** An existing person updated: their records as they were before. */
@@ -74,7 +69,6 @@ sealed interface SavedChange {
         val createdCompanyId: Long?,
         /** Existing company the person moved to, as it was before its empty fields were filled in. */
         val linkedCompanyBefore: CompanyEntity? = null,
-        override val createdEventId: Long? = null,
     ) : SavedChange
 
     /**
@@ -87,7 +81,6 @@ sealed interface SavedChange {
         override val cardPhotos: List<String>,
         val createdCompany: Boolean,
         val companyBefore: CompanyEntity?,
-        override val createdEventId: Long? = null,
     ) : SavedChange {
         override val personId: Long get() = 0
     }
@@ -189,17 +182,15 @@ class RoomContactRepository @Inject constructor(
         val card = keepPhotos(scan)
         val now = LocalDateTime.now()
         return db.withTransaction {
-            val company = if (contact.hasCompanyData) linkCompany(contact, now) else null
+            val company = if (contact.hasCompanyName) linkCompany(contact, now) else null
             val companyId = company?.id
             val personId = db.personDao().insert(contact.toPerson(companyId, now))
-            if (companyId != null) {
+            // A position without a company name is kept, without a company (#144).
+            if (companyId != null || contact.hasJobData) {
                 db.employmentHistoryDao().insert(contact.toEmployment(personId, companyId, now))
             }
-            val event = linkEvent(card, now)
-            val cardId = db.businessCardDao().insert(event.card.copy(personId = personId, scannedAt = now))
-            SavedChange.Created(
-                personId, cardId, card.photos(), companyId.takeIf { company?.created == true }, company?.before, event.createdId,
-            )
+            val cardId = db.businessCardDao().insert(card.copy(personId = personId, scannedAt = now))
+            SavedChange.Created(personId, cardId, card.photos(), companyId.takeIf { company?.created == true }, company?.before)
         }
     }
 
@@ -208,11 +199,10 @@ class RoomContactRepository @Inject constructor(
         val now = LocalDateTime.now()
         return db.withTransaction {
             val applied = applyContact(saved, contact, now)
-            val event = linkEvent(card, now)
-            val cardId = db.businessCardDao().insert(event.card.copy(personId = saved.personId, scannedAt = now))
+            val cardId = db.businessCardDao().insert(card.copy(personId = saved.personId, scannedAt = now))
             SavedChange.Updated(
                 saved.personId, cardId, card.photos(), applied.person, applied.company, applied.jobs,
-                applied.createdCompanyId, applied.linkedCompanyBefore, event.createdId,
+                applied.createdCompanyId, applied.linkedCompanyBefore,
             )
         }
     }
@@ -255,6 +245,8 @@ class RoomContactRepository @Inject constructor(
                     job?.let { db.employmentHistoryDao().delete(it.id) }
                     null
                 }
+                // Position kept, but no company without a name (#144).
+                !contact.hasCompanyName -> null
                 company != null && (CompanyMatcher.matches(contact, company.toSaved()) || company.name.isBlank() && contact.company.isBlank()) -> {
                     // The same company: only its address and NIP follow the edit; renaming is done on the company card.
                     db.companyDao().update(
@@ -269,7 +261,7 @@ class RoomContactRepository @Inject constructor(
                 }
                 else -> linkCompany(contact, now).id
             }
-            if (companyId != null) {
+            if (companyId != null || contact.hasJobData) {
                 val edited = contact.toEmployment(personId, companyId, now)
                 if (job != null) {
                     db.employmentHistoryDao().update(edited.copy(id = job.id, dateFrom = job.dateFrom))
@@ -312,9 +304,8 @@ class RoomContactRepository @Inject constructor(
                     updatedAt = now,
                 ),
             )
-            val event = linkEvent(card, now)
-            val cardId = db.businessCardDao().insert(event.card.copy(personId = 0, companyId = link.id, scannedAt = now))
-            SavedChange.CompanyCard(link.id, cardId, card.photos(), link.created, link.before, event.createdId)
+            val cardId = db.businessCardDao().insert(card.copy(personId = 0, companyId = link.id, scannedAt = now))
+            SavedChange.CompanyCard(link.id, cardId, card.photos(), link.created, link.before)
         }
     }
 
@@ -389,13 +380,21 @@ class RoomContactRepository @Inject constructor(
                 } ?: db.employmentHistoryDao().insert(contact.toEmployment(personId, company.id, now))
                 company.id
             }
-            contact.hasCompanyData -> {
+            contact.hasCompanyName -> {
                 // New employer: the previous job stays in the history (WF-34).
                 jobs.filter { it.isCurrent }.forEach { db.employmentHistoryDao().update(it.copy(isCurrent = false, dateTo = now)) }
                 val link = linkCompany(contact, now)
                 if (link.created) createdCompanyId = link.id else linkedCompanyBefore = link.before
                 db.employmentHistoryDao().insert(contact.toEmployment(personId, link.id, now))
                 link.id
+            }
+            // A position without a company name on the card is no proof of a new employer (#144): the
+            // current job gets the position; without a current job, a job without a company is added.
+            contact.hasJobData -> {
+                jobs.firstOrNull { it.isCurrent }?.let { job ->
+                    db.employmentHistoryDao().update(contact.toEmployment(personId, job.companyId, now).copy(id = job.id, dateFrom = job.dateFrom))
+                } ?: db.employmentHistoryDao().insert(contact.toEmployment(personId, null, now))
+                person.currentCompanyId
             }
             else -> person.currentCompanyId
         }
@@ -431,31 +430,11 @@ class RoomContactRepository @Inject constructor(
                     db.personDao().update(change.personBefore)
                 }
             }
-            change.createdEventId?.let { if (db.eventDao().countCards(it) == 0) db.eventDao().delete(it) }
         }
         withContext(Dispatchers.IO) { change.cardPhotos.forEach { File(it).delete() } }
     }
 
     private class CompanyLink(val id: Long, val created: Boolean, val before: CompanyEntity?)
-
-    private class EventLink(val card: BusinessCardEntity, val createdId: Long?)
-
-    /**
-     * The event of a card (WF-36): the existing event with the same name (case and spaces aside)
-     * or a new one dated with the scan. A card without an event name stays without an event.
-     */
-    private suspend fun linkEvent(card: BusinessCardEntity, now: LocalDateTime): EventLink {
-        // An event chosen on the screen (WF-37) already exists.
-        if (card.eventId != null) return EventLink(card, null)
-        val name = EventNames.clean(card.event)
-        if (name.isEmpty()) return EventLink(card.copy(event = ""), null)
-        val key = EventNames.key(name)
-        db.eventDao().getAllEvents().first().firstOrNull { EventNames.key(it.name) == key }
-            ?.let { return EventLink(card.copy(event = name, eventId = it.id), null) }
-        val day = now.toLocalDate()
-        val id = db.eventDao().insert(EventEntity(name = name, dateFrom = day, dateTo = day, createdAt = now))
-        return EventLink(card.copy(event = name, eventId = id), id)
-    }
 
     /**
      * The company of a saved contact (WF-31, WF-33): an existing one when [CompanyMatcher] finds it –
@@ -478,7 +457,7 @@ class RoomContactRepository @Inject constructor(
         val back = scan.backUri?.let { photos.keep(it, "card_${stamp}_back") }.orEmpty()
         return BusinessCardEntity(
             personId = 0, frontPhotoPath = front, backPhotoPath = back, rawOcrText = scan.rawText,
-            event = scan.event.trim(), location = scan.location, eventId = scan.eventId,
+            location = scan.location, eventId = scan.eventId,
         )
     }
 
@@ -552,7 +531,7 @@ internal fun ContactDraft.toCompany(now: LocalDateTime) = CompanyEntity(
     updatedAt = now,
 )
 
-internal fun ContactDraft.toEmployment(personId: Long, companyId: Long, now: LocalDateTime) = EmploymentHistoryEntity(
+internal fun ContactDraft.toEmployment(personId: Long, companyId: Long?, now: LocalDateTime) = EmploymentHistoryEntity(
     personId = personId,
     companyId = companyId,
     positionPl = positionPl,

@@ -205,7 +205,7 @@ fun ContactCard(
 
     if (details.jobs.any { !it.current }) {
         Text(stringResource(R.string.contact_history), style = MaterialTheme.typography.titleMedium)
-        details.jobs.forEach { job -> JobRow(job) { onOpenCompany(job.companyId) } }
+        details.jobs.forEach { job -> JobRow(job, job.companyId?.let { id -> { onOpenCompany(id) } }) }
     }
 
     if (details.cards.isNotEmpty()) {
@@ -213,18 +213,20 @@ fun ContactCard(
         // A card can move to a new contact only if this person keeps at least one (WF-35).
         val split = onSplitCard.takeIf { details.cards.size > 1 }
         details.cards.forEach { card ->
-            ScannedCard(card, split?.let { { it(card) } }, onDeleteCard?.let { { cardToDelete = card } })
+            ScannedCard(card, details.eventOf(card), split?.let { { it(card) } }, onDeleteCard?.let { { cardToDelete = card } })
         }
     }
 }
 
 /** One job of the history (WF-34): position, company and dates. */
 @Composable
-private fun JobRow(job: JobHistoryItem, onOpenCompany: () -> Unit) {
+private fun JobRow(job: JobHistoryItem, onOpenCompany: (() -> Unit)?) {
     val month = DateTimeFormatter.ofPattern("MM.yyyy")
     val from = job.dateFrom?.format(month).orEmpty()
     val to = if (job.current) stringResource(R.string.contact_job_now) else job.dateTo?.format(month).orEmpty()
-    Card(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenCompany)) {
+    // A position without a company (#144) has no company card to open.
+    val modifier = if (onOpenCompany != null) Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenCompany) else Modifier.fillMaxWidth()
+    Card(modifier = modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 listOf(job.position, job.company).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { stringResource(R.string.company_no_name) },
@@ -238,12 +240,12 @@ private fun JobRow(job: JobHistoryItem, onOpenCompany: () -> Unit) {
 
 /** One scanned card of the person (WF-34): photos, date, event and place. */
 @Composable
-private fun ScannedCard(card: BusinessCardEntity, onSplit: (() -> Unit)?, onDelete: (() -> Unit)?) {
+private fun ScannedCard(card: BusinessCardEntity, event: String, onSplit: (() -> Unit)?, onDelete: (() -> Unit)?) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CardThumbnails(listOf(card.frontPhotoPath, card.backPhotoPath).filter { it.isNotBlank() }.map { "file://$it" })
             Text(card.scannedAt.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)), style = MaterialTheme.typography.bodyMedium)
-            val where = listOf(card.event, card.location).filter { it.isNotBlank() }.joinToString(" · ")
+            val where = listOf(event, card.location).filter { it.isNotBlank() }.joinToString(" · ")
             if (where.isNotEmpty()) Text(where, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (onSplit != null) {
                 TextButton(onClick = onSplit, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.split_action)) }

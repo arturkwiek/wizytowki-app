@@ -28,8 +28,13 @@ class ContactQueriesTest {
     @After
     fun tearDown() = db.close()
 
-    private fun scan(name: String, event: String = "") =
-        ScanRecord(Uri.fromFile(File(context.cacheDir, name).apply { writeText(name) }).toString(), null, "", event)
+    private suspend fun scan(name: String, event: String = "") =
+        ScanRecord(
+            Uri.fromFile(File(context.cacheDir, name).apply { writeText(name) }).toString(),
+            null,
+            "",
+            eventId = event.takeIf { it.isNotBlank() }?.let { RoomEventQueries(db).create(it, null, null) },
+        )
 
     @Test
     fun recentContactsWithCompanyAndPosition() = runBlocking {
@@ -72,7 +77,7 @@ class ContactQueriesTest {
         assertEquals("Łucja", details.contact.firstName)
         assertEquals("Targi", details.contact.comment)
         assertEquals("ACME S.A.", details.contact.company)
-        assertEquals("Infosystem", details.cards.single().event)
+        assertEquals("Infosystem", details.eventOf(details.cards.single()))
         assertNull(queries.contact(999).first())
     }
 
@@ -113,7 +118,7 @@ class ContactQueriesTest {
         assertEquals(listOf("Kierownik" to "Nowa Firma S.A.", "Analityk" to "Stara Firma Sp. z o.o."), details.jobs.map { it.position to it.company })
         assertEquals(listOf(true, false), details.jobs.map { it.current })
         assertEquals(2, details.cards.size)
-        assertEquals(setOf("Targi 2025", "Targi 2026"), details.cards.map { it.event }.toSet())
+        assertEquals(setOf("Targi 2025", "Targi 2026"), details.cards.map { details.eventOf(it) }.toSet())
     }
 
     @Test
