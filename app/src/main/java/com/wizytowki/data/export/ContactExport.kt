@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter
 /** File formats of the contact export (#122). */
 enum class ExportFormat(val extension: String, val mimeType: String) {
     /** vCard 3.0 – phone contacts, Google Contacts, Outlook. */
-    VCARD("vcf", "text/x-vcard"),
+    VCARD("vcf", "text/vcard"),
 
     /** One row per person – Excel and spreadsheets. */
     CSV("csv", "text/csv"),
