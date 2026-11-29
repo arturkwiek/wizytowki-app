@@ -56,6 +56,9 @@ object CompanyMatcher {
         return joined.filter { it !in LEGAL_FORM_WORDS }.joinToString("")
     }
 
+    /** A public mailbox (gmail.com, wp.pl…): its domain says nothing about the company. */
+    fun isPublicMail(domain: String): Boolean = domain.trim().lowercase() in PUBLIC_MAIL
+
     /** "https://www.Acme.pl/kontakt" → "acme.pl". */
     fun domain(url: String): String =
         url.trim().lowercase().substringAfter("://").removePrefix("www.").substringBefore('/').substringBefore('?')

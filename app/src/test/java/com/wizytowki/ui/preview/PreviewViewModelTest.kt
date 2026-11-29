@@ -255,6 +255,23 @@ class PreviewViewModelTest {
     }
 
     @Test
+    fun `#135 a card without a company name gets the website domain, marked to check`() {
+        val noCompany = CardRecognizer(
+            TextRecognizer { OcrPage(listOf(OcrBlock(listOf(OcrLine("Jan Kowalski", 1f), OcrLine("Prezes Zarządu", 1f), OcrLine("www.visionrd.pl", 1f))))) },
+            FragmentLanguageDetector(LanguageIdentifier { emptyList() }),
+        )
+        val vm = PreviewViewModel(StubDraftStore(ScanSession("f", backSkipped = true)), noCompany, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
+
+        assertEquals("visionrd.pl", vm.ready.draft.company)
+        assertTrue(ContactField.COMPANY in vm.ready.lowConfidence)
+
+        vm.edit(ContactField.COMPANY, listOf("VISION R&D"))
+        assertFalse(ContactField.COMPANY in vm.ready.lowConfidence)
+        vm.save()
+        assertEquals("VISION R&D", contacts.saved.single().first.company)
+    }
+
+    @Test
     fun `WF-37 a scan in event mode goes to the active event`() {
         active.start(7)
         val vm = PreviewViewModel(StubDraftStore(ScanSession("f", "b")), recognizer, EntityExtractor(), contacts, events, active, EventModeGuard(events, active))
