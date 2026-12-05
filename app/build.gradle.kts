@@ -38,10 +38,37 @@ android {
         buildConfigField("String", "BUILD_TIME", "\"${buildTime()}\"")
     }
 
+    // Release signing (#145): the owner's upload key. The path and passwords are read only from
+    // ~/.gradle/gradle.properties (never from this repository), see SETUP.md. Without them the
+    // release build is unsigned – CI and debug builds need no key.
+    val keyFile = providers.gradleProperty("WIZYTOWKI_UPLOAD_STORE_FILE").orNull
+    val signingProperties = listOf("WIZYTOWKI_UPLOAD_STORE_PASSWORD", "WIZYTOWKI_UPLOAD_KEY_ALIAS", "WIZYTOWKI_UPLOAD_KEY_PASSWORD")
+        .associateWith { providers.gradleProperty(it).orNull }
+    if (keyFile != null) {
+        val missing = signingProperties.filterValues { it.isNullOrEmpty() }.keys
+        require(missing.isEmpty()) { "Podpis wydania: brak w ~/.gradle/gradle.properties: ${missing.joinToString()}" }
+        require(file(keyFile).isFile) { "Podpis wydania: nie ma pliku klucza $keyFile" }
+        signingConfigs.create("upload") {
+            storeFile = file(keyFile)
+            storePassword = signingProperties.getValue("WIZYTOWKI_UPLOAD_STORE_PASSWORD")
+            keyAlias = signingProperties.getValue("WIZYTOWKI_UPLOAD_KEY_ALIAS")
+            keyPassword = signingProperties.getValue("WIZYTOWKI_UPLOAD_KEY_PASSWORD")
+        }
+    }
+
+    // `-Pwizytowki.testBuildType=release` runs the instrumented tests against the R8 build (#145).
+    testBuildType = providers.gradleProperty("wizytowki.testBuildType").getOrElse("debug")
+    val testsOnRelease = testBuildType == "release"
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: smaller app, obfuscated code; the mapping file goes into the AAB for Play crash reports.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            testProguardFiles("proguard-test-rules.pro")
+            if (testsOnRelease) proguardFile("proguard-release-tests.pro")
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
 
@@ -185,4 +212,7 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+    // Compose UI tests on the R8 build need the test activity in the tested APK. Only for those runs:
+    // the real release never declares it.
+    if (android.testBuildType == "release") releaseImplementation("androidx.compose.ui:ui-test-manifest")
 }
