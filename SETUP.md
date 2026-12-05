@@ -7,7 +7,7 @@ Ten dokument opisuje, jak w pełni zautomatyzować repozytorium zgodnie z wymaga
 ✅ **Struktura Android Studio**
 - Kotlin 1.9.24, Gradle 8.7, AGP 8.4.1, Compose compiler 1.5.14
 - Jetpack Compose, Material Design 3
-- minSdk 26, targetSdk 34
+- minSdk 26, targetSdk 36 (od #143)
 
 ✅ **Architektura**
 - MVVM z Hilt (dependency injection)
@@ -139,6 +139,60 @@ wizytowki-app/
 - Etap 3: Weryfikacja (1-2 tygodnia)
 - Etap 4: Baza kontaktów (2-3 tygodnie)
 - Etap 5: Dopracowanie i wydanie (1-2 tygodnia)
+
+## Podpis wydania (Google Play, #145)
+
+Aplikację w Google Play podpisuje Google (**Play App Signing**). Ty podpisujesz tylko plik wysyłany do Play – własnym **kluczem przesyłania** (upload key). Klucz i hasła nigdy nie trafiają do repozytorium.
+
+### 1. Utwórz klucz przesyłania (raz)
+
+W PowerShell, poza katalogiem repozytorium (np. `C:\Users\Dell\klucze\`):
+
+```powershell
+New-Item -ItemType Directory -Force C:\Users\Dell\klucze
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v `
+  -keystore C:\Users\Dell\klucze\wizytowki-upload.jks -alias wizytowki-upload `
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+`keytool` zapyta o hasło magazynu, imię i nazwisko itd. oraz o hasło klucza (Enter = takie samo jak magazynu).
+Zrób **kopię pliku `.jks` i haseł** (np. menedżer haseł + nośnik offline). Zgubiony klucz przesyłania da się wymienić przez pomoc Google Play, ale trwa to kilka dni.
+
+### 2. Wpisz ścieżkę i hasła do `~/.gradle/gradle.properties`
+
+Plik `C:\Users\Dell\.gradle\gradle.properties` (utwórz, jeśli go nie ma) – **nie** `gradle.properties` w repozytorium:
+
+```properties
+WIZYTOWKI_UPLOAD_STORE_FILE=C:/Users/Dell/klucze/wizytowki-upload.jks
+WIZYTOWKI_UPLOAD_STORE_PASSWORD=hasło-magazynu
+WIZYTOWKI_UPLOAD_KEY_ALIAS=wizytowki-upload
+WIZYTOWKI_UPLOAD_KEY_PASSWORD=hasło-klucza
+```
+
+Ścieżkę pisz z ukośnikami `/`. Gdy podasz plik, a zabraknie któregoś hasła albo pliku nie ma, build zatrzyma się z komunikatem, czego brakuje. Bez tych wpisów wersja release buduje się bez podpisu (CI i wersja debug ich nie potrzebują).
+
+### 3. Zbuduj pakiet dla Google Play
+
+```bash
+./gradlew bundleRelease
+```
+
+Wynik: `app/build/outputs/bundle/release/app-release.aab` – podpisany kluczem przesyłania, skompresowany i zaciemniony przez R8. Plik `mapping.txt` jest w środku pakietu, więc raporty awarii w Play Console pokazują czytelne nazwy.
+Przy pierwszym wysłaniu w Play Console zostaw domyślne „Podpisywanie aplikacji przez Google Play”.
+
+### Ważne: wersja z Play nie zaktualizuje wersji z `adb`
+
+Na telefonie jest teraz wersja debug podpisana kluczem debug. Wersji z innym podpisem (z Google Play albo `app-release.apk`) Android **nie zainstaluje jako aktualizacji** – trzeba by odinstalować aplikację, a to kasuje bazę i zdjęcia. Dane przenosi się szyfrowaną kopią zapasową (#146): kopia w starej wersji → instalacja z Play → przywrócenie.
+
+### Testy na wersji z R8
+
+Testy z emulatora można uruchomić na wersji release (zaciemnionej przez R8), żeby wyłapać brakujące reguły `proguard-rules.pro`:
+
+```bash
+ANDROID_SERIAL=emulator-5554 ./gradlew connectedReleaseAndroidTest -Pwizytowki.testBuildType=release
+```
+
+Wymaga wpisów z punktu 2 (albo próbnego klucza przekazanego przez `-P…`). Tylko na emulatorze – instalacja release na telefonie z wersją debug się nie uda (inny podpis).
 
 ## Troubleshooting
 
