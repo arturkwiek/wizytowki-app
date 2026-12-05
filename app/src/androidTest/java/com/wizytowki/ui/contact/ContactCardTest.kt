@@ -53,11 +53,12 @@ class ContactCardTest {
     fun showsJobHistoryAndCards() {
         val details = ContactDetails(
             1, 2, ContactDraft(firstName = "Anna", company = "Nowa Firma S.A.", positionPl = "Kierownik"),
-            listOf(BusinessCardEntity(id = 1, personId = 1, frontPhotoPath = "/missing.jpg", event = "Targi 2026")),
+            listOf(BusinessCardEntity(id = 1, personId = 1, frontPhotoPath = "/missing.jpg", eventId = 7)),
             listOf(
                 JobHistoryItem(2, "Nowa Firma S.A.", "Kierownik", "", LocalDateTime.of(2026, 3, 1, 0, 0), null, current = true),
                 JobHistoryItem(1, "Stara Firma Sp. z o.o.", "Analityk", "", LocalDateTime.of(2024, 1, 1, 0, 0), LocalDateTime.of(2026, 2, 28, 0, 0), current = false),
             ),
+            mapOf(7L to "Targi 2026"),
         )
         compose.setContent { Column { ContactCard(details, onOpenCompany = {}) } }
 
@@ -71,7 +72,7 @@ class ContactCardTest {
     @Test
     fun deletingACardIsConfirmedFirst() {
         var deleted: BusinessCardEntity? = null
-        val card = BusinessCardEntity(id = 4, personId = 1, frontPhotoPath = "/missing.jpg", event = "Targi")
+        val card = BusinessCardEntity(id = 4, personId = 1, frontPhotoPath = "/missing.jpg")
         val details = ContactDetails(1, null, ContactDraft(firstName = "Ola"), listOf(card))
         compose.setContent { Column { ContactCard(details, onOpenCompany = {}, onDeleteCard = { deleted = it }) } }
 

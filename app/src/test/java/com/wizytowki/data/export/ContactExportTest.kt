@@ -31,8 +31,9 @@ class ContactExportTest {
             addressPl = "ul. Długa 5, 00-001 Warszawa",
             comment = "Poznany na targach; oddzwonić\nw piątek",
         ),
-        cards = listOf(BusinessCardEntity(id = 1, personId = 1, frontPhotoPath = "/f.jpg", rawOcrText = "Łukasz Żółkiewski", scannedAt = scanned, event = "Targi Poznań")),
+        cards = listOf(BusinessCardEntity(id = 1, personId = 1, frontPhotoPath = "/f.jpg", rawOcrText = "Łukasz Żółkiewski", scannedAt = scanned, eventId = 5)),
         jobs = listOf(JobHistoryItem(2, "ACME Polska Sp. z o.o.", "Dyrektor sprzedaży", "", scanned, null, current = true)),
+        events = mapOf(5L to "Targi Poznań"),
     )
 
     // --- vCard ---

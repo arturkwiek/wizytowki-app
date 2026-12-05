@@ -41,6 +41,7 @@
     <string name="preview_add_value">Dodaj: %1$s</string>
     <string name="preview_undo_failed">Nie udało się cofnąć zapisu</string>
     <string name="preview_company_only">Na wizytówce nie ma osoby – zapiszę samą firmę. Żeby zapisać kontakt, wpisz imię lub nazwisko.</string>
+    <string name="preview_company_name_hint">Wpisz nazwę firmy</string>
     <string name="preview_save_company">Zapisz firmę</string>
     <string name="preview_company_saved">Zapisano firmę</string>
     <string name="preview_new_contact">Nowy kontakt</string>

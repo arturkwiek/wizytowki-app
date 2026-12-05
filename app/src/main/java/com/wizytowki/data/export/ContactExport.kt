@@ -112,7 +112,7 @@ object ContactExport {
                 c.firstName, c.lastName, c.company, c.nip, c.positionPl, c.positionEn, c.departmentPl, c.departmentEn,
                 c.phones.joinToString(MULTI), c.emails.joinToString(MULTI), c.websites.joinToString(MULTI), c.social.joinToString(MULTI),
                 c.addressPl, c.addressEn, c.comment,
-                d.cards.size.toString(), last?.scannedAt?.format(DATE_TIME).orEmpty(), last?.event.orEmpty(), last?.location.orEmpty(),
+                d.cards.size.toString(), last?.scannedAt?.format(DATE_TIME).orEmpty(), last?.let { d.eventOf(it) }.orEmpty(), last?.location.orEmpty(),
             )
         }
         return BOM + (listOf(CSV_COLUMNS) + rows).joinToString("") { row -> row.joinToString(",") { csvCell(it) } + CRLF }
@@ -171,7 +171,7 @@ object ContactExport {
             array("cards", d.cards) { card ->
                 obj {
                     field("scanned_at", card.scannedAt.format(DATE_TIME))
-                    field("event", card.event)
+                    field("event", d.eventOf(card))
                     field("location", card.location)
                     field("ocr_text", card.rawOcrText)
                 }
@@ -189,7 +189,7 @@ object ContactExport {
 
     /** Comment plus where the contact was met, for formats without separate fields. */
     private fun note(d: ContactDetails): String {
-        val met = d.cards.filter { it.event.isNotBlank() }.map { it.event }.distinct()
+        val met = d.cards.map { d.eventOf(it) }.filter { it.isNotBlank() }.distinct()
         return listOfNotNull(d.contact.comment.takeIf { it.isNotBlank() }, met.takeIf { it.isNotEmpty() }?.joinToString(", "))
             .joinToString("\n")
     }

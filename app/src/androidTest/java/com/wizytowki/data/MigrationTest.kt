@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wizytowki.data.db.MIGRATION_1_2
 import com.wizytowki.data.db.MIGRATION_2_3
+import com.wizytowki.data.db.MIGRATION_3_4
 import com.wizytowki.data.db.WizytowkiDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -15,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Schema 1 → 2 (#126) → 3 (#129) on a database written the way version 1 of the app wrote it:
+ * Schema 1 → 2 (#126) → 3 (#129) → 4 (#144) on a database written the way version 1 of the app wrote it:
  * every person, company, job and card is kept, the new columns start empty and the card's event
  * text becomes an event. (Encryption is left out – SQLCipher does not change the schema.)
  */
@@ -48,7 +49,7 @@ class MigrationTest {
             db.version = 1
         }
 
-        val room = Room.databaseBuilder(context, WizytowkiDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        val room = Room.databaseBuilder(context, WizytowkiDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
         try {
             val person = room.personDao().getPersonById(1).first()!!
             assertEquals("Żółkiewski", person.lastName)
@@ -59,7 +60,6 @@ class MigrationTest {
             assertEquals("", company.emails)
             assertEquals("Prezes", room.employmentHistoryDao().getHistoryByPerson(1).first().single().positionPl)
             val card = room.businessCardDao().getCardsByPerson(1).first().single()
-            assertEquals("Targi", card.event)
             assertNull(card.companyId)
             val event = room.eventDao().getEventById(card.eventId!!).first()!!
             assertEquals("Targi", event.name)
