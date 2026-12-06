@@ -82,7 +82,7 @@ interface ActiveEventStore {
 
 @Singleton
 class PrefsActiveEventStore @Inject constructor(@ApplicationContext context: Context) : ActiveEventStore {
-    private val prefs = context.getSharedPreferences("active_event", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val state = MutableStateFlow(prefs.getLong(KEY, NONE).takeIf { it != NONE })
     override val activeEventId: StateFlow<Long?> = state.asStateFlow()
 
@@ -96,8 +96,10 @@ class PrefsActiveEventStore @Inject constructor(@ApplicationContext context: Con
         state.value = null
     }
 
-    private companion object {
+    companion object {
+        /** Also written by a restored backup (#146) at start, before this store exists. */
+        const val PREFS = "active_event"
         const val KEY = "event_id"
-        const val NONE = -1L
+        private const val NONE = -1L
     }
 }

@@ -287,4 +287,30 @@
     <string name="my_card_close">Zamknij pokaz</string>
     <string name="my_card_not_set">Nie masz jeszcze oznaczonej wizytówki. Otwórz swój kontakt i przy zeskanowanej wizytówce wybierz „To moja wizytówka”.</string>
 
+    <!-- Kopia zapasowa (#146) -->
+    <string name="backup_title">Kopia zapasowa</string>
+    <string name="backup_info">Cała baza kontaktów ze zdjęciami wizytówek w jednym pliku zaszyfrowanym Twoim hasłem. Zachowaj go poza telefonem, np. na komputerze.</string>
+    <string name="backup_create">Utwórz kopię</string>
+    <string name="backup_restore">Przywróć z kopii</string>
+    <string name="backup_password">Hasło kopii</string>
+    <string name="backup_password_repeat">Powtórz hasło</string>
+    <string name="backup_password_short">Minimalna długość hasła: %1$d</string>
+    <string name="backup_password_differs">Hasła się różnią</string>
+    <string name="backup_password_warning">Zapamiętaj to hasło. Bez niego kopii nie da się odczytać – nikt nie może go odzyskać ani zresetować.</string>
+    <string name="backup_next">Dalej</string>
+    <string name="backup_working_create">Tworzę kopię…</string>
+    <string name="backup_working_check">Sprawdzam kopię…</string>
+    <string name="backup_working_restore">Przygotowuję przywrócenie…</string>
+    <string name="backup_created">Kopia zapisana (osoby: %1$d, wizytówki: %2$d, zdjęcia: %3$d).</string>
+    <string name="backup_restore_password">Hasło tej kopii</string>
+    <string name="backup_restore_confirm_title">Przywrócić kopię?</string>
+    <string name="backup_restore_confirm">Kopia z %1$s (osoby: %2$d, wizytówki: %3$d, zdjęcia: %4$d).\n\nZastąpi wszystkie obecne kontakty i zdjęcia. Obecne dane zostaną najpierw zachowane na telefonie jako kopia automatyczna. Aplikacja uruchomi się ponownie.</string>
+    <string name="backup_restore_action">Przywróć</string>
+    <string name="backup_restarting">Uruchamiam aplikację ponownie…</string>
+    <string name="backup_error_password">Nieprawidłowe hasło (albo uszkodzony początek pliku). Obecne dane się nie zmieniły.</string>
+    <string name="backup_error_not_backup">To nie jest plik kopii Wizytówek.</string>
+    <string name="backup_error_too_new">Ta kopia pochodzi z nowszej wersji aplikacji. Zaktualizuj aplikację i spróbuj ponownie.</string>
+    <string name="backup_error_damaged">Plik kopii jest uszkodzony lub niekompletny. Obecne dane się nie zmieniły.</string>
+    <string name="backup_error_create">Nie udało się zapisać kopii.</string>
+
 </resources>
