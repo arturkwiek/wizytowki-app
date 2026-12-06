@@ -27,11 +27,16 @@ import com.wizytowki.ui.theme.SectionHeader
 import com.wizytowki.ui.theme.WizytowkiTheme
 
 /**
- * Settings (REQUIREMENTS 8a, screen 9). For now the export of all contacts (#122), moved here from
- * the list's top bar, where an icon alone was not clear (owner's feedback, 2026-11-28).
+ * Settings (REQUIREMENTS 8a, screen 9): the export of all contacts (#122), moved here from the
+ * list's top bar, where an icon alone was not clear (owner's feedback, 2026-11-28), and the
+ * encrypted backup (#146).
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, exportViewModel: ExportViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    exportViewModel: ExportViewModel = hiltViewModel(),
+    backupViewModel: BackupViewModel = hiltViewModel(),
+) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -53,6 +58,8 @@ fun SettingsScreen(onBack: () -> Unit, exportViewModel: ExportViewModel = hiltVi
                 ExportStatus(exportViewModel)
             }
         }
+        // Encrypted backup of everything, and restoring it (#146).
+        BackupSection(backupViewModel)
         Text(
             stringResource(R.string.home_build_info, BuildConfig.VERSION_NAME, BuildConfig.GIT_COMMIT),
             style = MaterialTheme.typography.bodySmall,

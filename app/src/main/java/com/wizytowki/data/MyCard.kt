@@ -24,7 +24,7 @@ interface MyCardStore {
 
 @Singleton
 class PrefsMyCardStore @Inject constructor(@ApplicationContext context: Context) : MyCardStore {
-    private val prefs = context.getSharedPreferences("my_card", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val state = MutableStateFlow(prefs.getLong(KEY, NONE).takeIf { it != NONE })
     override val cardId: StateFlow<Long?> = state.asStateFlow()
 
@@ -38,8 +38,10 @@ class PrefsMyCardStore @Inject constructor(@ApplicationContext context: Context)
         state.value = null
     }
 
-    private companion object {
+    companion object {
+        /** Also written by a restored backup (#146) at start, before this store exists. */
+        const val PREFS = "my_card"
         const val KEY = "card_id"
-        const val NONE = -1L
+        private const val NONE = -1L
     }
 }
