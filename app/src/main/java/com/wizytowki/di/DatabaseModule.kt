@@ -23,6 +23,8 @@ import com.wizytowki.data.db.dao.EventDao
 import com.wizytowki.data.ActiveEventStore
 import com.wizytowki.data.EventQueries
 import com.wizytowki.data.PrefsActiveEventStore
+import com.wizytowki.data.MyCardStore
+import com.wizytowki.data.PrefsMyCardStore
 import com.wizytowki.data.RoomEventQueries
 
 @Module
@@ -65,4 +67,7 @@ object DatabaseModule {
 
     @Provides
     fun provideActiveEventStore(store: PrefsActiveEventStore): ActiveEventStore = store
+
+    @Provides
+    fun provideMyCardStore(store: PrefsMyCardStore): MyCardStore = store
 }

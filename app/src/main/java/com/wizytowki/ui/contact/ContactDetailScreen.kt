@@ -98,7 +98,11 @@ fun ContactDetailScreen(
                 Button(onClick = { onEdit(s.details.personId) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.edit_contact_action))
                 }
-                ContactCard(s.details, onOpenCompany, onSplitCard = viewModel::splitCard, onDeleteCard = viewModel::deleteCard)
+                val myCardId by viewModel.myCardId.collectAsState()
+                ContactCard(
+                    s.details, onOpenCompany, onSplitCard = viewModel::splitCard, onDeleteCard = viewModel::deleteCard,
+                    myCardId = myCardId, onSetMyCard = viewModel::setMyCard,
+                )
                 val note by viewModel.note.collectAsState()
                 NoteSection(note, viewModel::editNote, viewModel::addDictation, viewModel::saveNote)
                 if (splitFailed) Text(stringResource(R.string.split_failed), color = MaterialTheme.colorScheme.error)
@@ -138,6 +142,8 @@ fun ContactCard(
     onOpenCompany: (Long) -> Unit,
     onSplitCard: ((BusinessCardEntity) -> Unit)? = null,
     onDeleteCard: ((BusinessCardEntity) -> Unit)? = null,
+    myCardId: Long? = null,
+    onSetMyCard: ((BusinessCardEntity, Boolean) -> Unit)? = null,
 ) {
     var cardToDelete by remember { mutableStateOf<BusinessCardEntity?>(null) }
     cardToDelete?.let { card ->
@@ -213,7 +219,10 @@ fun ContactCard(
         // A card can move to a new contact only if this person keeps at least one (WF-35).
         val split = onSplitCard.takeIf { details.cards.size > 1 }
         details.cards.forEach { card ->
-            ScannedCard(card, details.eventOf(card), split?.let { { it(card) } }, onDeleteCard?.let { { cardToDelete = card } })
+            ScannedCard(
+                card, details.eventOf(card), split?.let { { it(card) } }, onDeleteCard?.let { { cardToDelete = card } },
+                mine = card.id == myCardId, onSetMine = onSetMyCard?.let { set -> { mine -> set(card, mine) } },
+            )
         }
     }
 }
@@ -238,15 +247,30 @@ private fun JobRow(job: JobHistoryItem, onOpenCompany: (() -> Unit)?) {
     }
 }
 
-/** One scanned card of the person (WF-34): photos, date, event and place. */
+/** One scanned card of the person (WF-34): photos, date, event and place; "Moja wizytówka" (#151). */
 @Composable
-private fun ScannedCard(card: BusinessCardEntity, event: String, onSplit: (() -> Unit)?, onDelete: (() -> Unit)?) {
+private fun ScannedCard(
+    card: BusinessCardEntity,
+    event: String,
+    onSplit: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+    mine: Boolean = false,
+    onSetMine: ((Boolean) -> Unit)? = null,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CardThumbnails(listOf(card.frontPhotoPath, card.backPhotoPath).filter { it.isNotBlank() }.map { "file://$it" })
             Text(card.scannedAt.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)), style = MaterialTheme.typography.bodyMedium)
             val where = listOf(event, card.location).filter { it.isNotBlank() }.joinToString(" · ")
             if (where.isNotEmpty()) Text(where, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (mine) {
+                Text(stringResource(R.string.my_card_marked), style = MaterialTheme.typography.titleSmall, color = WizytowkiTheme.colors.link)
+            }
+            if (onSetMine != null) {
+                TextButton(onClick = { onSetMine(!mine) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(if (mine) R.string.my_card_unmark else R.string.my_card_mark))
+                }
+            }
             if (onSplit != null) {
                 TextButton(onClick = onSplit, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.split_action)) }
             }

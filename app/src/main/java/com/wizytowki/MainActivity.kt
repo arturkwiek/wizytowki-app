@@ -41,6 +41,7 @@ import com.wizytowki.ui.contact.EditContactViewModel
 import com.wizytowki.ui.contact.MergeScreen
 import com.wizytowki.ui.contact.MergeViewModel
 import com.wizytowki.ui.home.HomeScreen
+import com.wizytowki.ui.mycard.MyCardScreen
 import com.wizytowki.ui.preview.PreviewScreen
 import com.wizytowki.ui.scan.ScanScreen
 import com.wizytowki.ui.scan.ScanViewModel
@@ -90,6 +91,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val EVENT_CHOOSE = "event_choose"
     const val EVENT_DETAIL = "event_detail/{id}"
+    const val MY_CARD = "my_card"
 
     fun scan(resume: Boolean = false) = if (resume) "scan?${ScanViewModel.ARG_RESUME}=true" else "scan"
     fun contactDetail(id: Long) = "contact_detail/$id"
@@ -117,8 +119,10 @@ fun WizytowkiNavigation() {
                 onAddManually = { navController.navigate(Routes.CONTACT_NEW) },
                 onSettings = { navController.navigate(Routes.SETTINGS) },
                 onChooseEvent = { navController.navigate(Routes.EVENT_CHOOSE) },
+                onMyCard = { navController.navigate(Routes.MY_CARD) },
             )
         }
+        composable(Routes.MY_CARD) { MyCardScreen(viewModel = hiltViewModel(), onBack = { navController.popBackStack() }) }
         composable(Routes.EVENT_CHOOSE) {
             ChooseEventScreen(
                 viewModel = hiltViewModel(),

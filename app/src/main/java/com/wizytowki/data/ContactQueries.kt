@@ -79,6 +79,9 @@ interface ContactQueries {
     /** People met at the event (WF-38), alphabetically. */
     fun contactsAtEvent(eventId: Long): Flow<List<ContactSummary>> = flowOf(emptyList())
 
+    /** One scanned card, e.g. "Moja wizytówka" (#151); null when it was deleted. */
+    fun card(cardId: Long): Flow<BusinessCardEntity?> = flowOf(null)
+
     /** Everyone, alphabetically by last name (REQUIREMENTS 8a, screen 1: the database of people). */
     fun allContacts(): Flow<List<ContactSummary>>
 
@@ -129,6 +132,8 @@ class RoomContactQueries @Inject constructor(private val db: WizytowkiDatabase) 
             )
         }
     }
+
+    override fun card(cardId: Long): Flow<BusinessCardEntity?> = db.businessCardDao().getCardById(cardId)
 
     override fun contact(personId: Long): Flow<ContactDetails?> = combine(
         db.personDao().getPersonById(personId),

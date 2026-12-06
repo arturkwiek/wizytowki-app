@@ -5,6 +5,7 @@ import com.wizytowki.data.CompanyDetails
 import com.wizytowki.data.ContactDetails
 import com.wizytowki.data.ContactQueries
 import com.wizytowki.data.ContactRepository
+import com.wizytowki.data.MyCardStore
 import com.wizytowki.data.ContactSummary
 import com.wizytowki.data.SavedChange
 import com.wizytowki.data.ScanRecord
@@ -74,7 +75,9 @@ class ContactDetailViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun vm(id: Long = 7) =
-        ContactDetailViewModel(queries, repository, EntityExtractor(), SavedStateHandle(mapOf(ContactDetailViewModel.ARG_ID to id)))
+        ContactDetailViewModel(queries, repository, EntityExtractor(), myCard, SavedStateHandle(mapOf(ContactDetailViewModel.ARG_ID to id)))
+
+    private val myCard = FakeMyCardStore()
 
     @Test
     fun `card follows the database`() = runTest {
@@ -159,4 +162,46 @@ class ContactDetailViewModelTest {
         assertEquals(listOf(7L), deletedPeople)
         assertTrue(vm.deleted.value)
     }
+
+    @Test
+    fun `#151 a card is marked as mine, moved and unmarked`() {
+        val vm = vm()
+        vm.setMyCard(BusinessCardEntity(id = 5, personId = 7, frontPhotoPath = "/f.jpg"), mine = true)
+        assertEquals(5L, vm.myCardId.value)
+
+        vm.setMyCard(BusinessCardEntity(id = 6, personId = 7, frontPhotoPath = "/g.jpg"), mine = true)
+        assertEquals(6L, vm.myCardId.value)
+
+        vm.setMyCard(BusinessCardEntity(id = 6, personId = 7, frontPhotoPath = "/g.jpg"), mine = false)
+        assertNull(vm.myCardId.value)
+    }
+
+    @Test
+    fun `#151 deleting my card removes the mark, deleting another keeps it`() {
+        val vm = vm()
+        myCard.mark(5)
+        vm.deleteCard(BusinessCardEntity(id = 8, personId = 7, frontPhotoPath = "/f.jpg"))
+        assertEquals(5L, myCard.cardId.value)
+
+        vm.deleteCard(BusinessCardEntity(id = 5, personId = 7, frontPhotoPath = "/f.jpg"))
+        assertNull(myCard.cardId.value)
+    }
+
+    @Test
+    fun `#151 deleting the person with my card removes the mark`() = runTest {
+        details.value = ContactDetails(7, null, ContactDraft(firstName = "Jan"), listOf(BusinessCardEntity(id = 5, personId = 7, frontPhotoPath = "/f.jpg")))
+        val vm = vm()
+        vm.state.first { it is ContactDetailState.Ready }
+        myCard.mark(5)
+
+        vm.deletePerson()
+
+        assertNull(myCard.cardId.value)
+    }
+}
+
+class FakeMyCardStore(initial: Long? = null) : MyCardStore {
+    override val cardId = MutableStateFlow(initial)
+    override fun mark(cardId: Long) { this.cardId.value = cardId }
+    override fun clear() { cardId.value = null }
 }

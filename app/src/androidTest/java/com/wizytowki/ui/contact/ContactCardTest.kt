@@ -1,6 +1,15 @@
 package com.wizytowki.ui.contact
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -80,5 +89,33 @@ class ContactCardTest {
         assertEquals(null, deleted)
         compose.onNodeWithText(context.getString(R.string.delete_confirm)).performClick()
         assertEquals(4L, deleted?.id)
+    }
+
+    @Test
+    fun markingMyCard() {
+        val marks = mutableListOf<Pair<Long, Boolean>>()
+        var mine by mutableStateOf<Long?>(null)
+        val cards = listOf(
+            BusinessCardEntity(id = 4, personId = 1, frontPhotoPath = "/missing.jpg"),
+            BusinessCardEntity(id = 5, personId = 1, frontPhotoPath = "/missing2.jpg"),
+        )
+        val details = ContactDetails(1, null, ContactDraft(firstName = "Jan"), cards)
+        compose.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                ContactCard(details, onOpenCompany = {}, myCardId = mine, onSetMyCard = { card, set ->
+                    marks += card.id to set
+                    mine = if (set) card.id else null
+                })
+            }
+        }
+
+        compose.onAllNodesWithText(context.getString(R.string.my_card_mark)).assertCountEquals(2)
+        compose.onAllNodesWithText(context.getString(R.string.my_card_mark))[1].performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.my_card_marked)).assertExists()
+        compose.onAllNodesWithText(context.getString(R.string.my_card_mark)).assertCountEquals(1)
+
+        compose.onNodeWithText(context.getString(R.string.my_card_unmark)).performScrollTo().performClick()
+        compose.onAllNodesWithText(context.getString(R.string.my_card_mark)).assertCountEquals(2)
+        assertEquals(listOf(5L to true, 5L to false), marks)
     }
 }

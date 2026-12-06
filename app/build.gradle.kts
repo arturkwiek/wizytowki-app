@@ -199,6 +199,9 @@ dependencies {
     implementation("com.google.mlkit:language-id:17.0.6")
     // SpeechRecognizer jest częścią frameworka Androida (android.speech) – nie wymaga zależności.
 
+    // Kod QR "Mojej wizytówki" (#151): ZXing core, czysta Java, generuje kod offline – bez sieci i uprawnień.
+    implementation("com.google.zxing:core:3.5.4")
+
     // Testing
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")

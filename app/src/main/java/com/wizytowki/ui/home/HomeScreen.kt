@@ -62,6 +62,7 @@ import androidx.compose.material.icons.outlined.Event
 import com.wizytowki.data.EventSummary
 import com.wizytowki.ui.event.eventDetails
 import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.QrCode2
 
 /**
  * Home screen (REQUIREMENTS 8a, screen 1; look: docs/UI_REDESIGN.md, section 2): the "Scan" tile
@@ -78,6 +79,7 @@ fun HomeScreen(
     onAddManually: () -> Unit,
     onSettings: () -> Unit,
     onChooseEvent: () -> Unit,
+    onMyCard: () -> Unit,
 ) {
     val count by viewModel.contactCount.collectAsState()
     val companies by viewModel.companyCount.collectAsState()
@@ -107,6 +109,8 @@ fun HomeScreen(
             ActionTile(Icons.Outlined.PersonAddAlt, stringResource(R.string.home_add_manually), onAddManually, Modifier.weight(1f))
         }
         if (activeEvent == null) EventModeTile(onChooseEvent)
+        // The owner's own card, shown at fairs as a photo or a QR code (#151).
+        WideTile(Icons.Outlined.QrCode2, R.string.my_card_title, R.string.my_card_hint, onMyCard)
         if (recent.isNotEmpty()) RecentSection(recent, onOpenContact, onBrowse)
         // Which build is installed (owner's request): version and commit.
         Text(
@@ -218,7 +222,11 @@ private fun EndedEventNote(name: String, onDismiss: () -> Unit) {
 
 /** Starts the mode "Jestem na wydarzeniu" (WF-37). */
 @Composable
-private fun EventModeTile(onClick: () -> Unit) {
+private fun EventModeTile(onClick: () -> Unit) = WideTile(Icons.Outlined.Event, R.string.event_mode_title, R.string.event_mode_hint, onClick)
+
+/** A full-width tile with an icon, a title and a hint. */
+@Composable
+private fun WideTile(icon: ImageVector, title: Int, hint: Int, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -228,10 +236,10 @@ private fun EventModeTile(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(Icons.Outlined.Event, contentDescription = null, tint = WizytowkiTheme.colors.link)
+            Icon(icon, contentDescription = null, tint = WizytowkiTheme.colors.link)
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.event_mode_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(R.string.event_mode_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

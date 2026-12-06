@@ -272,4 +272,19 @@
     <!-- Gallery import (Etap 1, #12) -->
     <string name="scan_gallery_hint">Masz już zdjęcie wizytówki? W skanerze wybierz ikonę galerii.</string>
 
+    <!-- Moja wizytówka (#151) -->
+    <string name="my_card_title">Moja wizytówka</string>
+    <string name="my_card_hint">Pokaż ją na targach: zdjęcie lub kod QR</string>
+    <string name="my_card_mark">To moja wizytówka</string>
+    <string name="my_card_marked">Moja wizytówka – pokazywana na targach</string>
+    <string name="my_card_unmark">Zdejmij oznaczenie</string>
+    <string name="my_card_photo">Zdjęcie</string>
+    <string name="my_card_qr">Kod QR</string>
+    <string name="my_card_front">Przód</string>
+    <string name="my_card_back">Tył</string>
+    <string name="my_card_qr_hint">Zeskanuj aparatem telefonu, aby zapisać kontakt</string>
+    <string name="my_card_qr_description">Kod QR z danymi kontaktu</string>
+    <string name="my_card_close">Zamknij pokaz</string>
+    <string name="my_card_not_set">Nie masz jeszcze oznaczonej wizytówki. Otwórz swój kontakt i przy zeskanowanej wizytówce wybierz „To moja wizytówka”.</string>
+
 </resources>
