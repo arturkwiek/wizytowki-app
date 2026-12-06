@@ -277,4 +277,30 @@
     <string name="my_card_close">Close the show</string>
     <string name="my_card_not_set">No card is marked yet. Open your contact and choose \"This is my card\" on the scanned card.</string>
 
+    <!-- Kopia zapasowa (#146) -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_info">All contacts with the card photos in one file, encrypted with your password. Keep it off the phone, e.g. on a computer.</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_password">Backup password</string>
+    <string name="backup_password_repeat">Repeat password</string>
+    <string name="backup_password_short">Minimum password length: %1$d</string>
+    <string name="backup_password_differs">The passwords differ</string>
+    <string name="backup_password_warning">Remember this password. Without it the backup cannot be read – nobody can recover or reset it.</string>
+    <string name="backup_next">Next</string>
+    <string name="backup_working_create">Creating the backup…</string>
+    <string name="backup_working_check">Checking the backup…</string>
+    <string name="backup_working_restore">Preparing the restore…</string>
+    <string name="backup_created">Backup saved (people: %1$d, cards: %2$d, photos: %3$d).</string>
+    <string name="backup_restore_password">Password of this backup</string>
+    <string name="backup_restore_confirm_title">Restore the backup?</string>
+    <string name="backup_restore_confirm">Backup of %1$s (people: %2$d, cards: %3$d, photos: %4$d).\n\nIt replaces all current contacts and photos. The current data is first kept on the phone as an automatic backup. The app will restart.</string>
+    <string name="backup_restore_action">Restore</string>
+    <string name="backup_restarting">Restarting the app…</string>
+    <string name="backup_error_password">Wrong password (or a damaged start of the file). Your current data is unchanged.</string>
+    <string name="backup_error_not_backup">This is not a Wizytówki backup file.</string>
+    <string name="backup_error_too_new">This backup comes from a newer version of the app. Update the app and try again.</string>
+    <string name="backup_error_damaged">The backup file is damaged or incomplete. Your current data is unchanged.</string>
+    <string name="backup_error_create">The backup could not be saved.</string>
+
 </resources>

@@ -26,6 +26,8 @@ import com.wizytowki.data.PrefsActiveEventStore
 import com.wizytowki.data.MyCardStore
 import com.wizytowki.data.PrefsMyCardStore
 import com.wizytowki.data.RoomEventQueries
+import com.wizytowki.data.backup.BackupManager
+import com.wizytowki.data.backup.Backups
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -70,4 +72,7 @@ object DatabaseModule {
 
     @Provides
     fun provideMyCardStore(store: PrefsMyCardStore): MyCardStore = store
+
+    @Provides
+    fun provideBackups(manager: BackupManager): Backups = manager
 }

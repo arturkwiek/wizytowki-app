@@ -150,21 +150,23 @@ abstract class WizytowkiDatabase : RoomDatabase() {
         fun getInstance(context: Context, passphrase: ByteArray): WizytowkiDatabase {
             return instance ?: synchronized(this) {
                 instance?.let { return it }
-                // sqlcipher-android (#147): the native library is loaded once, before the first database.
-                // The factory gets the same key bytes as the former SupportFactory did.
-                System.loadLibrary("sqlcipher")
-                val factory = SupportOpenHelperFactory(passphrase)
-                val db = Room.databaseBuilder(
-                    context.applicationContext,
-                    WizytowkiDatabase::class.java,
-                    "wizytowki.db"
-                )
-                    .openHelperFactory(factory)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
-                    .build()
+                val db = build(context, NAME, passphrase)
                 instance = db
                 db
             }
+        }
+
+        const val NAME = "wizytowki.db"
+
+        /** A database file [name] with all migrations; tests use their own file (#146). */
+        fun build(context: Context, name: String, passphrase: ByteArray): WizytowkiDatabase {
+            // sqlcipher-android (#147): the native library is loaded before the first database
+            // (again is harmless). The factory gets the same key bytes as the former SupportFactory did.
+            System.loadLibrary("sqlcipher")
+            return Room.databaseBuilder(context.applicationContext, WizytowkiDatabase::class.java, name)
+                .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .build()
         }
     }
 }
