@@ -1,6 +1,7 @@
 package com.wizytowki.data.export
 
 import com.wizytowki.data.ContactDetails
+import com.wizytowki.domain.ContactDraft
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -66,6 +67,32 @@ object ContactExport {
         lines += "END:VCARD"
         return lines.joinToString("") { fold(it) + CRLF }
     }
+
+    /**
+     * The owner's own card for a QR code (#151): only what a business card shows – name, company,
+     * position, phones, e-mails and websites. No notes, events, address or NIP: the code is for
+     * strangers, and a shorter text makes a QR code that scans more easily.
+     */
+    fun shareVCard(contact: ContactDraft): String = vCard(
+        ContactDetails(
+            personId = 0,
+            companyId = null,
+            contact = ContactDraft(
+                firstName = contact.firstName,
+                lastName = contact.lastName,
+                phones = contact.phones,
+                emails = contact.emails,
+                websites = contact.websites,
+                social = contact.social,
+                company = contact.company,
+                positionPl = contact.positionPl,
+                positionEn = contact.positionEn,
+                departmentPl = contact.departmentPl,
+                departmentEn = contact.departmentEn,
+            ),
+            cards = emptyList(),
+        ),
+    )
 
     /** Text value escaping of RFC 2426: backslash, comma, semicolon and new lines. */
     private fun esc(value: String) = value

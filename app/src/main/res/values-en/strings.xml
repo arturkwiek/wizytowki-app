@@ -262,4 +262,19 @@
     <!-- Gallery import (Etap 1, #12) -->
     <string name="scan_gallery_hint">Already have a photo of the card? Tap the gallery icon in the scanner.</string>
 
+    <!-- Moja wizytówka (#151) -->
+    <string name="my_card_title">My card</string>
+    <string name="my_card_hint">Show it at a fair: photo or QR code</string>
+    <string name="my_card_mark">This is my card</string>
+    <string name="my_card_marked">My card – shown at fairs</string>
+    <string name="my_card_unmark">Remove the mark</string>
+    <string name="my_card_photo">Photo</string>
+    <string name="my_card_qr">QR code</string>
+    <string name="my_card_front">Front</string>
+    <string name="my_card_back">Back</string>
+    <string name="my_card_qr_hint">Scan with a phone camera to save the contact</string>
+    <string name="my_card_qr_description">QR code with the contact details</string>
+    <string name="my_card_close">Close the show</string>
+    <string name="my_card_not_set">No card is marked yet. Open your contact and choose \"This is my card\" on the scanned card.</string>
+
 </resources>

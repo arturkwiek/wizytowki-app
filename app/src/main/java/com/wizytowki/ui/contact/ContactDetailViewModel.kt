@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.wizytowki.data.ContactDetails
 import com.wizytowki.data.ContactQueries
 import com.wizytowki.data.ContactRepository
+import com.wizytowki.data.MyCardStore
 import com.wizytowki.data.db.entities.BusinessCardEntity
 import com.wizytowki.domain.CardMerger
 import com.wizytowki.domain.ContactDraft
@@ -40,6 +41,7 @@ class ContactDetailViewModel @Inject constructor(
     queries: ContactQueries,
     private val contacts: ContactRepository,
     private val extractor: EntityExtractor,
+    private val myCard: MyCardStore,
     savedState: SavedStateHandle,
 ) : ViewModel() {
     private val personId: Long = checkNotNull(savedState.get<Long>(ARG_ID)) { "Missing $ARG_ID" }
@@ -113,12 +115,18 @@ class ContactDetailViewModel @Inject constructor(
 
     /** Deletes the person with their cards and photos (#118); confirmed by the user on the card. */
     fun deletePerson() = runDelete {
+        val cards = (state.value as? ContactDetailState.Ready)?.details?.cards.orEmpty()
         contacts.deletePerson(personId)
+        // A new card may get the deleted card's id later; it must not become "Moja wizytówka".
+        if (cards.any { it.id == myCard.cardId.value }) myCard.clear()
         _deleted.value = true
     }
 
     /** Deletes one card and its photos (#118). */
-    fun deleteCard(card: BusinessCardEntity) = runDelete { contacts.deleteCard(card.id) }
+    fun deleteCard(card: BusinessCardEntity) = runDelete {
+        contacts.deleteCard(card.id)
+        if (card.id == myCard.cardId.value) myCard.clear()
+    }
 
     private fun runDelete(action: suspend () -> Unit) {
         viewModelScope.launch {
@@ -132,6 +140,12 @@ class ContactDetailViewModel @Inject constructor(
             }
         }
     }
+
+    /** The card marked as "Moja wizytówka" (#151), whoever it belongs to. */
+    val myCardId: StateFlow<Long?> = myCard.cardId
+
+    /** Marks [card] as the owner's card, or removes the mark ([mine] false). */
+    fun setMyCard(card: BusinessCardEntity, mine: Boolean) = if (mine) myCard.mark(card.id) else myCard.clear()
 
     fun movedShown() {
         _movedTo.value = null

@@ -12,6 +12,7 @@ import java.time.LocalDateTime
 
 class ContactExportTest {
     private val BOM = Char(0xFEFF).toString()
+    private val CRLF = "\r\n"
 
     private val scanned = LocalDateTime.of(2026, 11, 13, 21, 50)
 
@@ -134,5 +135,29 @@ class ContactExportTest {
         // WF-38: export of one event's people carries its name, without Polish marks.
         assertEquals("wizytowki-targi-w-lodzi-2026-2026-11-13.csv", ContactExport.fileName(ExportFormat.CSV, scanned, "Targi w Łodzi 2026!"))
         assertEquals("zolta-gesla-jazn", ContactExport.slug("  Żółta gęślą jaźń "))
+    }
+
+    // --- "Moja wizytówka" (#151) ---
+
+    @Test
+    fun `#151 shared vCard has the card data but no notes, events, address or NIP`() {
+        val text = ContactExport.shareVCard(lukasz.contact)
+        val lines = text.split(CRLF).filter { it.isNotEmpty() }
+
+        assertEquals("BEGIN:VCARD", lines.first())
+        assertEquals("END:VCARD", lines.last())
+        assertTrue("N:Żółkiewski;Łukasz;;;" in lines)
+        assertTrue("FN:Łukasz Żółkiewski" in lines)
+        assertTrue("ORG:ACME Polska Sp. z o.o." in lines)
+        assertTrue("TITLE:Dyrektor sprzedaży" in lines)
+        assertTrue("TEL;TYPE=VOICE:+48600100200" in lines)
+        assertTrue("TEL;TYPE=VOICE:+48221234567" in lines)
+        assertTrue("EMAIL;TYPE=INTERNET:l.zolkiewski@acme.pl" in lines)
+        assertTrue("URL:www.acme.pl" in lines)
+        assertFalse(text.contains("NOTE"))
+        assertFalse(text.contains("ADR"))
+        assertFalse(text.contains("oddzwonić"))
+        assertFalse(text.contains("Targi"))
+        assertFalse(text.contains("5260250995"))
     }
 }
