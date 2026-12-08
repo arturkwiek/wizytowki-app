@@ -3,15 +3,15 @@ package com.wizytowki.ui.contact
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
+import com.wizytowki.ui.theme.ActionScreen
+import com.wizytowki.ui.theme.MainButtonShape
 import com.wizytowki.ui.theme.WizytowkiTheme
 import com.wizytowki.ui.theme.OutlinedButton
 import androidx.compose.material3.Text
@@ -64,22 +64,22 @@ class CompanyDetailViewModel @Inject constructor(queries: ContactQueries, savedS
 @Composable
 fun CompanyDetailScreen(viewModel: CompanyDetailViewModel, onOpenContact: (Long) -> Unit, onEdit: (Long) -> Unit, onBack: () -> Unit) {
     val state by viewModel.state.collectAsState()
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ActionScreen(
+        actions = {
+            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.action_back))
+            }
+            (state as? CompanyDetailState.Ready)?.let { s ->
+                Button(onClick = { onEdit(s.details.company.id) }, shape = MainButtonShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.edit_contact_action), fontWeight = FontWeight.Bold)
+                }
+            }
+        },
     ) {
         when (val s = state) {
             CompanyDetailState.Loading -> Unit
             CompanyDetailState.Missing -> Text(stringResource(R.string.company_missing), style = MaterialTheme.typography.bodyLarge)
-            is CompanyDetailState.Ready -> {
-                Button(onClick = { onEdit(s.details.company.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.edit_contact_action))
-                }
-                CompanyCard(s.details, onOpenContact)
-            }
-        }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_back))
+            is CompanyDetailState.Ready -> CompanyCard(s.details, onOpenContact)
         }
     }
 }

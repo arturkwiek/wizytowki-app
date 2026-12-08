@@ -5,13 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Email
@@ -20,6 +17,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
+import com.wizytowki.ui.theme.ActionScreen
+import com.wizytowki.ui.theme.MainButtonShape
 import com.wizytowki.ui.theme.WizytowkiTheme
 import com.wizytowki.ui.theme.OutlinedButton
 import androidx.compose.material3.Text
@@ -81,9 +81,17 @@ fun ContactDetailScreen(
             onOpenContact(it)
         }
     }
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ActionScreen(
+        actions = {
+            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.action_back))
+            }
+            (state as? ContactDetailState.Ready)?.let { s ->
+                Button(onClick = { onEdit(s.details.personId) }, shape = MainButtonShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.edit_contact_action), fontWeight = FontWeight.Bold)
+                }
+            }
+        },
     ) {
         when (val s = state) {
             ContactDetailState.Loading -> Unit
@@ -96,9 +104,6 @@ fun ContactDetailScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.export_to_phone))
-                }
-                Button(onClick = { onEdit(s.details.personId) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.edit_contact_action))
                 }
                 val myCardId by viewModel.myCardId.collectAsState()
                 ContactCard(
@@ -131,9 +136,6 @@ fun ContactDetailScreen(
                     )
                 }
             }
-        }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_back))
         }
     }
 }

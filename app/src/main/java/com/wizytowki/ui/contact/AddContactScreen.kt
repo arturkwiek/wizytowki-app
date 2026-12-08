@@ -2,16 +2,16 @@ package com.wizytowki.ui.contact
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
+import com.wizytowki.ui.theme.ActionScreen
+import com.wizytowki.ui.theme.MainButtonShape
 import com.wizytowki.ui.theme.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -104,9 +104,17 @@ class AddContactViewModel @Inject constructor(
 fun AddContactScreen(viewModel: AddContactViewModel, onSaved: (Long) -> Unit, onOpenContact: (Long) -> Unit, onCancel: () -> Unit) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(state.savedId) { state.savedId?.let(onSaved) }
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ActionScreen(
+        actions = {
+            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+            if (state.duplicate == null) {
+                Button(onClick = { viewModel.save() }, enabled = state.canSave && !state.saving, shape = MainButtonShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold)
+                }
+            }
+        },
     ) {
         Text(stringResource(R.string.add_contact_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.asHeading())
         ContactForm(state.draft, CardMerger.merge(emptyList()), emptySet(), enabled = !state.saving, onEdit = viewModel::edit)
@@ -115,14 +123,6 @@ fun AddContactScreen(viewModel: AddContactViewModel, onSaved: (Long) -> Unit, on
         state.duplicate?.let { match -> DuplicateWarning(match, onOpen = { onOpenContact(match.saved.personId) }, onSaveAnyway = { viewModel.save(evenIfDuplicate = true) }) }
         if (state.saving) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         if (state.failed) Text(stringResource(R.string.preview_save_failed), color = MaterialTheme.colorScheme.error)
-        if (state.duplicate == null) {
-            Button(onClick = { viewModel.save() }, enabled = state.canSave && !state.saving, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(stringResource(R.string.action_save))
-            }
-        }
-        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_cancel))
-        }
     }
 }
 
