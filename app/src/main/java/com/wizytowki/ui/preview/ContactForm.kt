@@ -174,7 +174,7 @@ private fun LanguageSegment(code: String, description: String, selected: Boolean
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .widthIn(min = 40.dp)
+            .widthIn(min = 48.dp)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics {
                 this.selected = selected

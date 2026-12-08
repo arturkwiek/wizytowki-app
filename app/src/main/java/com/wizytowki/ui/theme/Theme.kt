@@ -21,7 +21,7 @@ import androidx.core.view.WindowCompat
 /** Brand blue of the app and its icon (docs/UI_REDESIGN.md, section 1). */
 val BrandBlue = Color(0xFF2F5BEA)
 
-private val DarkColors = darkColorScheme(
+internal val DarkColors = darkColorScheme(
     primary = BrandBlue,
     onPrimary = Color.White,
     primaryContainer = Color(0xFF223A86),
@@ -60,7 +60,7 @@ private val DarkColors = darkColorScheme(
 )
 
 /** Light theme: the same brand blue and amber warning, light backgrounds (Material 3, seed #2F5BEA). */
-private val LightColors = lightColorScheme(
+internal val LightColors = lightColorScheme(
     primary = BrandBlue,
     onPrimary = Color.White,
     primaryContainer = Color(0xFFDCE1FF),
@@ -119,7 +119,7 @@ private val Avatars = listOf(
     Color(0xFF46284A) to Color(0xFFF3C8F0),
 )
 
-private val DarkExtra = WizytowkiColors(
+internal val DarkExtra = WizytowkiColors(
     link = Color(0xFFAFC6FF),
     sectionHeader = Color(0xFF8FA9F5),
     muted = Color(0xFF8A92A6),
@@ -132,15 +132,15 @@ private val DarkExtra = WizytowkiColors(
     avatars = Avatars,
 )
 
-private val LightExtra = WizytowkiColors(
-    link = BrandBlue,
+internal val LightExtra = WizytowkiColors(
+    link = Color(0xFF2A50D8),
     sectionHeader = Color(0xFF2449C4),
-    muted = Color(0xFF6B7080),
+    muted = Color(0xFF5E6372),
     bottomBar = Color(0xFFF4F3FC),
     bottomBarLine = Color(0xFFDDDCE6),
     warningContainer = Color(0xFFFDF0D5),
     warningContainerStrong = Color(0xFFFBE6BA),
-    warningOutline = Color(0xFFC98A12),
+    warningOutline = Color(0xFF8A5A00),
     onWarningContainer = Color(0xFF4A3200),
     avatars = Avatars,
 )

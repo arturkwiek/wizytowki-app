@@ -56,6 +56,7 @@ import com.wizytowki.R
 import com.wizytowki.domain.QrCode
 import com.wizytowki.ui.preview.decodeThumbnail
 import com.wizytowki.ui.theme.OutlinedButton
+import com.wizytowki.ui.theme.asHeading
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -188,7 +189,7 @@ private fun QrImage(qr: QrCode, modifier: Modifier) {
 @Composable
 private fun NotSet(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(stringResource(R.string.my_card_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.my_card_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.asHeading())
         Text(stringResource(R.string.my_card_not_set), style = MaterialTheme.typography.bodyLarge)
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.action_back))

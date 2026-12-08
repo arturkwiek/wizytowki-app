@@ -40,6 +40,7 @@ import com.wizytowki.scan.DecodedImage
 import com.wizytowki.scan.QualityIssue
 import com.wizytowki.scan.ScanSession.Step
 import com.wizytowki.scan.decodePreview
+import com.wizytowki.ui.theme.asHeading
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -92,6 +93,7 @@ fun ScanScreen(viewModel: ScanViewModel, onCancel: () -> Unit, onDone: () -> Uni
                 Step.DONE -> stringResource(R.string.scan_both_ready)
             },
             style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.asHeading(),
         )
         if (state.scannerUnavailable) {
             Text(stringResource(R.string.scan_unavailable), color = MaterialTheme.colorScheme.error)

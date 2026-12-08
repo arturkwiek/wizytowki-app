@@ -53,6 +53,7 @@ import com.wizytowki.ui.theme.Avatar
 import com.wizytowki.ui.theme.BrandBlue
 import com.wizytowki.ui.theme.TextButton
 import com.wizytowki.ui.theme.WizytowkiTheme
+import com.wizytowki.ui.theme.asHeading
 import java.time.LocalDate
 import java.util.Locale
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -132,7 +133,7 @@ private fun Header(onSettings: () -> Unit) {
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).asHeading(),
         )
         FilledTonalIconButton(
             onClick = onSettings,

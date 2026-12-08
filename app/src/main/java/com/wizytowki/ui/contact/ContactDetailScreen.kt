@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -49,6 +50,7 @@ import com.wizytowki.domain.ContactComparison
 import com.wizytowki.domain.ContactField
 import com.wizytowki.ui.preview.CardThumbnails
 import com.wizytowki.ui.preview.fieldLabel
+import com.wizytowki.ui.theme.asHeading
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -164,6 +166,7 @@ fun ContactCard(
     Text(
         listOf(contact.firstName, contact.lastName).filter { it.isNotBlank() }.joinToString(" ").ifBlank { stringResource(R.string.contact_no_name) },
         style = MaterialTheme.typography.headlineMedium,
+        modifier = Modifier.asHeading(),
     )
     val position = contact.positionPl.ifBlank { contact.positionEn }
     if (position.isNotBlank()) Text(position, style = MaterialTheme.typography.titleMedium)
@@ -173,7 +176,11 @@ fun ContactCard(
             contact.company,
             style = MaterialTheme.typography.titleMedium,
             color = WizytowkiTheme.colors.link,
-            modifier = if (companyId != null) Modifier.clickable(role = Role.Button) { onOpenCompany(companyId) } else Modifier,
+            modifier = if (companyId != null) {
+                Modifier.clickable(role = Role.Button) { onOpenCompany(companyId) }.heightIn(min = 48.dp).wrapContentHeight()
+            } else {
+                Modifier
+            },
         )
     }
 

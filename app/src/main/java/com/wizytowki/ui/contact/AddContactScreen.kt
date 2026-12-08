@@ -35,6 +35,7 @@ import com.wizytowki.domain.MatchReason
 import com.wizytowki.extract.EntityExtractor
 import com.wizytowki.ui.preview.CommentSection
 import com.wizytowki.ui.preview.ContactForm
+import com.wizytowki.ui.theme.asHeading
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -107,7 +108,7 @@ fun AddContactScreen(viewModel: AddContactViewModel, onSaved: (Long) -> Unit, on
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.add_contact_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.add_contact_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.asHeading())
         ContactForm(state.draft, CardMerger.merge(emptyList()), emptySet(), enabled = !state.saving, onEdit = viewModel::edit)
         CommentSection(state.draft.comment, enabled = !state.saving, onEdit = viewModel::editComment, onDictated = viewModel::addDictation)
 

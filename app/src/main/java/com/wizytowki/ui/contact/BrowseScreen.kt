@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +60,7 @@ import com.wizytowki.ui.theme.Avatar
 import com.wizytowki.ui.theme.SectionHeader
 import com.wizytowki.ui.theme.TextButton
 import com.wizytowki.ui.theme.WizytowkiTheme
+import com.wizytowki.ui.theme.asHeading
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -252,7 +254,7 @@ fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = 
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            modifier = Modifier.weight(1f).padding(start = 4.dp).asHeading(),
         )
         actions()
     }
@@ -322,13 +324,14 @@ private fun Segment(label: String, selected: Boolean, modifier: Modifier, onClic
             .heightIn(min = 48.dp)
             .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(24.dp))
             .clickable(role = Role.Tab, onClick = onClick)
-            .semantics { this.selected = selected },
+            .semantics { this.selected = selected }
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
             style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
             fontWeight = FontWeight.SemiBold,
             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -10,6 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,17 +44,25 @@ fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
             text.ifEmpty { "?" },
             color = foreground,
             fontWeight = FontWeight.Bold,
-            fontSize = (size.value * 0.36f).sp,
+            // In the circle's own scale: a large system font must not push the initials out of it.
+            fontSize = with(LocalDensity.current) { (size * 0.36f).toSp() },
         )
     }
 }
+
+/** A screen title or section heading for TalkBack: it can be jumped to by headings (#33). */
+fun Modifier.asHeading(): Modifier = semantics { heading() }
 
 /** Section heading: 13 sp bold, capitals, light blue (docs/UI_REDESIGN.md, section 1). */
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
-        modifier = modifier,
+        // Read as written, not spelt out in capitals, and reachable by TalkBack's heading navigation.
+        modifier = modifier.semantics {
+            heading()
+            contentDescription = text
+        },
         style = MaterialTheme.typography.labelLarge,
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
