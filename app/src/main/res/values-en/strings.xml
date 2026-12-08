@@ -171,6 +171,21 @@
     </plurals>
     <string name="export_action">Export contacts</string>
     <string name="settings_section_data">Data</string>
+    <string name="settings_section_permissions">Permissions</string>
+    <string name="permission_location">Location (approximate)</string>
+    <string name="permission_location_on">Allowed</string>
+    <string name="permission_location_off">Not allowed</string>
+    <string name="permission_location_purpose">Only when you tap “Add place” after a scan: stores where you met the contact. The place stays on this phone. Without it the app works as usual, just without the place.</string>
+    <string name="permission_open_settings">Change in phone settings</string>
+    <string name="permission_camera">Camera</string>
+    <string name="permission_camera_purpose">Cards are photographed by the Google document scanner in Google Play services. The app has no camera access of its own.</string>
+    <string name="permission_microphone">Microphone</string>
+    <string name="permission_microphone_purpose">Voice notes are recognized by the phone’s own dictation. The app has no microphone access of its own.</string>
+    <string name="permission_not_needed">Permission not needed</string>
+    <string name="permission_internet">Internet</string>
+    <string name="permission_internet_none">No access</string>
+    <string name="permission_internet_purpose">Text recognition runs on the phone. The app cannot send anything over the network; data leaves the phone only in an export or a backup that you save yourself.</string>
+    <string name="meeting_location_denied">Without location access the place is not added. You can allow it in the phone settings.</string>
     <string name="settings_export_info">Everyone in one file: vCard (phone contacts, Google, Outlook), CSV (Excel) or JSON (full data and a copy).</string>
     <string name="export_choose">File format</string>
     <string name="export_vcard">vCard (.vcf)</string>

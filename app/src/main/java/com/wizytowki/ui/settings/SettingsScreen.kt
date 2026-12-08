@@ -29,7 +29,7 @@ import com.wizytowki.ui.theme.WizytowkiTheme
 /**
  * Settings (REQUIREMENTS 8a, screen 9): the export of all contacts (#122), moved here from the
  * list's top bar, where an icon alone was not clear (owner's feedback, 2026-11-28), and the
- * encrypted backup (#146).
+ * encrypted backup (#146) and the permissions (#35).
  */
 @Composable
 fun SettingsScreen(
@@ -60,6 +60,9 @@ fun SettingsScreen(
         }
         // Encrypted backup of everything, and restoring it (#146).
         BackupSection(backupViewModel)
+        // What the app may use and why (WNF-04, #35).
+        SectionHeader(stringResource(R.string.settings_section_permissions), Modifier.padding(top = 4.dp))
+        PermissionsSection()
         Text(
             stringResource(R.string.home_build_info, BuildConfig.VERSION_NAME, BuildConfig.GIT_COMMIT),
             style = MaterialTheme.typography.bodySmall,

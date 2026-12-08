@@ -11,6 +11,12 @@
          dotknięciu „Dodaj miejsce” i z wyjaśnieniem celu (WNF-04). Bez dokładnej lokalizacji. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Bez internetu (WNF-04, #35): OCR i rozpoznawanie języka działają w telefonie, skaner w Google
+         Play services. Te dwa uprawnienia dokłada tylko diagnostyka ML Kit (datatransport); bez nich
+         aplikacja nie może niczego wysłać do sieci. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
     <!-- Backup wyłączony: baza jest szyfrowana kluczem z Android Keystore, który nie przenosi się
          na inne urządzenie, a dane kontaktowe nie powinny trafiać do chmury (eksport ręczny – Etap 5). -->
     <application
