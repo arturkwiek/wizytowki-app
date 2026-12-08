@@ -1,18 +1,17 @@
 package com.wizytowki.ui.contact
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
+import com.wizytowki.ui.theme.ActionScreen
+import com.wizytowki.ui.theme.MainButtonShape
 import com.wizytowki.ui.theme.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -142,9 +141,21 @@ class MergeViewModel @Inject constructor(
 fun MergeScreen(viewModel: MergeViewModel, onDone: () -> Unit, onCancel: () -> Unit) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(state.done) { if (state.done) onDone() }
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ActionScreen(
+        actions = {
+            if (state.other == null) {
+                OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            } else {
+                OutlinedButton(onClick = viewModel::back, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.merge_other_person))
+                }
+                Button(onClick = viewModel::merge, enabled = !state.busy, shape = MainButtonShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.merge_confirm), fontWeight = FontWeight.Bold)
+                }
+            }
+        },
     ) {
         Text(stringResource(R.string.merge_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.asHeading())
         val keep = state.keep
@@ -162,9 +173,6 @@ fun MergeScreen(viewModel: MergeViewModel, onDone: () -> Unit, onCancel: () -> U
                     }
                 }
             }
-            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_cancel))
-            }
         } else {
             Text(stringResource(R.string.merge_with, nameOf(other.contact)), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.merge_explain, other.cards.size), style = MaterialTheme.typography.bodySmall)
@@ -173,12 +181,6 @@ fun MergeScreen(viewModel: MergeViewModel, onDone: () -> Unit, onCancel: () -> U
             }
             if (state.busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (state.failed) Text(stringResource(R.string.merge_failed), color = MaterialTheme.colorScheme.error)
-            Button(onClick = viewModel::merge, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(stringResource(R.string.merge_confirm))
-            }
-            OutlinedButton(onClick = viewModel::back, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.merge_other_person))
-            }
         }
     }
 }

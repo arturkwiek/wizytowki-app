@@ -1,17 +1,14 @@
 package com.wizytowki.ui.contact
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
+import com.wizytowki.ui.theme.ActionScreen
+import com.wizytowki.ui.theme.MainButtonShape
 import com.wizytowki.ui.theme.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -109,9 +106,15 @@ class EditCompanyViewModel @Inject constructor(
 fun EditCompanyScreen(viewModel: EditCompanyViewModel, onDone: () -> Unit) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(state.saved) { if (state.saved) onDone() }
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ActionScreen(
+        actions = {
+            OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+            Button(onClick = viewModel::save, enabled = state.edit != null && !state.saving, shape = MainButtonShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold)
+            }
+        },
     ) {
         Text(stringResource(R.string.edit_company_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.asHeading())
         val edit = state.edit
@@ -128,13 +131,7 @@ fun EditCompanyScreen(viewModel: EditCompanyViewModel, onDone: () -> Unit) {
                 Field(R.string.company_address_en, edit.addressEn) { v -> viewModel.change { it.copy(addressEn = v) } }
                 if (state.saving) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 if (state.failed) Text(stringResource(R.string.preview_save_failed), color = MaterialTheme.colorScheme.error)
-                Button(onClick = viewModel::save, enabled = !state.saving, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text(stringResource(R.string.action_save))
-                }
             }
-        }
-        OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_cancel))
         }
     }
 }
