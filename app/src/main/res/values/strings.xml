@@ -181,6 +181,21 @@
     </plurals>
     <string name="export_action">Eksportuj kontakty</string>
     <string name="settings_section_data">Dane</string>
+    <string name="settings_section_permissions">Uprawnienia</string>
+    <string name="permission_location">Lokalizacja (przybliżona)</string>
+    <string name="permission_location_on">Dostęp przyznany</string>
+    <string name="permission_location_off">Bez dostępu</string>
+    <string name="permission_location_purpose">Tylko gdy dotkniesz „Dodaj miejsce” przy skanie: zapisuje, gdzie poznałeś kontakt. Miejsce zostaje w telefonie. Bez dostępu aplikacja działa normalnie, tylko bez miejsca.</string>
+    <string name="permission_open_settings">Zmień w ustawieniach telefonu</string>
+    <string name="permission_camera">Aparat</string>
+    <string name="permission_camera_purpose">Zdjęcia wizytówek robi skaner dokumentów Google w Usługach Google Play. Aplikacja nie ma własnego dostępu do aparatu.</string>
+    <string name="permission_microphone">Mikrofon</string>
+    <string name="permission_microphone_purpose">Notatki głosowe rozpoznaje systemowe dyktowanie telefonu. Aplikacja nie ma własnego dostępu do mikrofonu.</string>
+    <string name="permission_not_needed">Uprawnienie niepotrzebne</string>
+    <string name="permission_internet">Internet</string>
+    <string name="permission_internet_none">Brak dostępu</string>
+    <string name="permission_internet_purpose">Rozpoznawanie tekstu działa w telefonie. Aplikacja nie może niczego wysłać do sieci; dane opuszczają telefon tylko w eksporcie albo kopii, które sam zapiszesz.</string>
+    <string name="meeting_location_denied">Bez dostępu do lokalizacji miejsce nie zostanie dodane. Możesz na to zezwolić w ustawieniach telefonu.</string>
     <string name="settings_export_info">Wszystkie osoby do jednego pliku: vCard (kontakty telefonu, Google, Outlook), CSV (Excel) albo JSON (pełne dane i kopia).</string>
     <string name="export_choose">Format pliku</string>
     <string name="export_vcard">vCard (.vcf)</string>

@@ -3,7 +3,6 @@ package com.wizytowki.ui.preview
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.PackageManager
 import android.location.LocationManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.wizytowki.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,6 +45,7 @@ import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material3.IconButton
 import com.wizytowki.data.EventSummary
 import com.wizytowki.ui.event.EventPickerDialog
+import com.wizytowki.ui.settings.AppPermissions
 import com.wizytowki.ui.theme.WizytowkiTheme
 
 /**
@@ -69,17 +68,20 @@ fun MeetingSection(
     val scope = rememberCoroutineScope()
     val scannedAt = remember { LocalDateTime.now().format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)) }
     var problem by rememberSaveable { mutableStateOf(false) }
+    // Refused (now or for good): say why nothing was added and where to allow it (#35).
+    var denied by rememberSaveable { mutableStateOf(false) }
 
     fun readLocation() {
         scope.launch {
             val found = withContext(Dispatchers.IO) { lastKnownLocation(context) }
             problem = found == null
+            denied = false
             found?.let(onLocation)
         }
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) readLocation() else problem = true
+        if (granted) readLocation() else denied = true
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -97,7 +99,12 @@ fun MeetingSection(
                 Icon(Icons.Outlined.Place, contentDescription = null)
                 Text(stringResource(R.string.meeting_add_location))
             }
-            if (problem) {
+            if (denied) {
+                Text(stringResource(R.string.meeting_location_denied), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { AppPermissions.openAppSettings(context) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.permission_open_settings))
+                }
+            } else if (problem) {
                 Text(stringResource(R.string.meeting_location_unavailable), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         } else {
@@ -159,7 +166,7 @@ private fun EventRow(
 }
 
 private fun hasLocationPermission(context: Context) =
-    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    AppPermissions.locationGranted(context)
 
 /** Most recent position any provider knows, formatted; null when there is none. Works offline. */
 @SuppressLint("MissingPermission") // checked by the caller
