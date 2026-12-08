@@ -30,6 +30,7 @@ import com.wizytowki.R
 import com.wizytowki.data.CompanyDetails
 import com.wizytowki.data.ContactQueries
 import com.wizytowki.ui.preview.CardThumbnails
+import com.wizytowki.ui.theme.asHeading
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -87,7 +88,7 @@ fun CompanyDetailScreen(viewModel: CompanyDetailViewModel, onOpenContact: (Long)
 fun CompanyCard(details: CompanyDetails, onOpenContact: (Long) -> Unit) {
     val context = LocalContext.current
     val company = details.company
-    Text(company.name.ifBlank { stringResource(R.string.company_no_name) }, style = MaterialTheme.typography.headlineMedium)
+    Text(company.name.ifBlank { stringResource(R.string.company_no_name) }, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.asHeading())
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CompanyRow(R.string.field_nip, company.nip)

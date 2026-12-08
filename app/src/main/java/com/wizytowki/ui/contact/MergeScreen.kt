@@ -38,6 +38,7 @@ import com.wizytowki.domain.ContactField
 import com.wizytowki.domain.FieldDiff
 import com.wizytowki.domain.SavedContact
 import com.wizytowki.ui.preview.FieldChoice
+import com.wizytowki.ui.theme.asHeading
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -145,7 +146,7 @@ fun MergeScreen(viewModel: MergeViewModel, onDone: () -> Unit, onCancel: () -> U
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.merge_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.merge_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.asHeading())
         val keep = state.keep
         val other = state.other
         if (keep != null) Text(stringResource(R.string.merge_keep, nameOf(keep.contact)), style = MaterialTheme.typography.bodyLarge)

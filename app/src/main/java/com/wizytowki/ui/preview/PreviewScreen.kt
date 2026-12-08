@@ -49,6 +49,7 @@ import com.wizytowki.ui.theme.MainButtonShape
 import com.wizytowki.ui.theme.OutlinedButton
 import com.wizytowki.ui.theme.TextButton
 import com.wizytowki.ui.theme.WizytowkiTheme
+import com.wizytowki.ui.theme.asHeading
 
 private val SAVED = setOf(SaveState.SAVED, SaveState.SAVED_COMPANY, SaveState.UPDATED, SaveState.UNDO_FAILED)
 
@@ -143,7 +144,7 @@ private fun TopBar(onCancel: () -> Unit, languages: String) {
             stringResource(R.string.preview_new_contact),
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            modifier = Modifier.weight(1f).padding(start = 4.dp).asHeading(),
         )
         if (languages.isNotEmpty()) {
             val description = stringResource(R.string.preview_languages, languages)
@@ -231,7 +232,7 @@ private fun BottomBar(
                         Button(
                             onClick = onSave,
                             shape = MainButtonShape,
-                            modifier = Modifier.weight(1f).height(56.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                         ) {
                             Text(
                                 stringResource(if (ready.draft.isCompanyOnly) R.string.preview_save_company else R.string.preview_save_contact),

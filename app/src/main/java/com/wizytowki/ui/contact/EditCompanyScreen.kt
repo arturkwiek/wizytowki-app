@@ -31,6 +31,7 @@ import com.wizytowki.data.CompanyEdit
 import com.wizytowki.data.ContactQueries
 import com.wizytowki.data.ContactRepository
 import com.wizytowki.extract.CardFieldRules
+import com.wizytowki.ui.theme.asHeading
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -112,7 +113,7 @@ fun EditCompanyScreen(viewModel: EditCompanyViewModel, onDone: () -> Unit) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.edit_company_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.edit_company_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.asHeading())
         val edit = state.edit
         when {
             state.missing -> Text(stringResource(R.string.company_missing))
